@@ -322,7 +322,7 @@ def test_position_win_rate_counts_only_held_positions():
 
 # ── shadow stop ────────────────────────────────────────────────────────────
 
-def _bars(rows, start="2026-12-01"):
+def _daily(rows, start="2026-12-01"):
     return pd.DataFrame(rows, columns=["Open", "High", "Low", "Close"], index=pd.bdate_range(start, periods=len(rows)))
 
 
@@ -345,16 +345,16 @@ def test_stop_exits_need_a_submitted_sell():
 ])
 def test_wider_stop_is_replayed_forward_only(rows, status, price):
     from discovery import stop_shadow
-    result = stop_shadow.shadow_one(_EXIT, _bars(rows))
+    result = stop_shadow.shadow_one(_EXIT, _daily(rows))
     assert result["status"] == status and result["shadow_price"] == pytest.approx(price)
     assert result["difference"] == pytest.approx(10 * (price - 93.9))
 
 
 def test_bad_quote_exits_are_not_counted_and_history_is_kept_apart():
     from discovery import stop_shadow
-    bad = stop_shadow.shadow_one(_EXIT, _bars([(99, 101, 98, 100), (99, 101, 98, 100)]))
+    bad = stop_shadow.shadow_one(_EXIT, _daily([(99, 101, 98, 100), (99, 101, 98, 100)]))
     assert bad["status"] == "price_never_traded" and bad["difference"] == 0
-    good = stop_shadow.shadow_one(_EXIT, _bars([(95, 96, 93, 94), (95, 99, 94, 98)]))
+    good = stop_shadow.shadow_one(_EXIT, _daily([(95, 96, 93, 94), (95, 99, 94, 98)]))
     old = {**good, "time": "2026-10-01T15:00:00"}
     summary = stop_shadow.summarize([bad, good, old])
     assert summary["forward"]["exits"] == 2 and summary["forward"]["counted"] == 1
