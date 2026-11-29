@@ -55,7 +55,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           since=$(date -u -d "-9 days" +%F)
-          python scripts/archive_logs.py --compact --out ../ops-archive/logs --since "$since" --workers 4
+          python scripts/archive_logs.py --compact --out ../ops-archive/logs --since "$since" --workers 2 --reserve 600
 
       - name: Run the weekly cycle
         env:

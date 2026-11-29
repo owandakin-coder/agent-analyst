@@ -47,7 +47,7 @@ jobs:
           DAYS: ${{ github.event.inputs.days || '9' }}
         run: |
           since=$(date -u -d "-${DAYS} days" +%F)
-          python scripts/archive_logs.py --compact --out ../ops-archive/logs --since "$since" --workers 4
+          python scripts/archive_logs.py --compact --out ../ops-archive/logs --since "$since" --workers 2 --reserve 600
 
       - name: Commit
         working-directory: ../ops-archive
