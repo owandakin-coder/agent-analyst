@@ -318,3 +318,44 @@ def test_position_win_rate_counts_only_held_positions():
     result = panel_study.profit_factor_by_holding(weights, {"forward": forward})
     assert result["positions"] == 3 and result["position_win_rate"] == pytest.approx(2 / 3)
     assert result["position_profit_factor"] == pytest.approx(3.0)
+
+
+# ── shadow stop ────────────────────────────────────────────────────────────
+
+def _bars(rows, start="2026-12-01"):
+    return pd.DataFrame(rows, columns=["Open", "High", "Low", "Close"], index=pd.bdate_range(start, periods=len(rows)))
+
+
+_EXIT = {"time": "2026-12-01T15:00:00", "ticker": "AAA", "qty": 10, "high": 100.0, "price": 93.9}
+
+
+def test_stop_exits_need_a_submitted_sell():
+    from discovery import stop_shadow
+    line = "TRAILING STOP triggered: AAA dropped 6.1% from high $100.00 \u2192 now $93.90. Selling all."
+    events = [("2026-12-01T15:00:00", line), ("2026-12-01T15:00:01", "ORDER SUBMITTED | SELL 10 AAA | id=x"),
+              ("2026-12-02T15:00:00", line.replace("AAA", "BBB"))]
+    assert stop_shadow.stop_exits(events) == [_EXIT]
+
+
+@pytest.mark.parametrize("rows,status,price", [
+    ([(95, 96, 93, 94), (93, 94, 91, 92)], "stopped", 92.0),            # touches 100 * 0.92
+    ([(95, 96, 93, 94), (88, 90, 87, 89)], "stopped", 88.0),            # gap fills at the open
+    ([(95, 96, 93, 94), (95, 110, 94, 108), (107, 108, 100, 101)], "stopped", 101.2),  # the high trails up
+    ([(95, 96, 93, 94), (95, 99, 94, 98)], "still_held", 98.0),
+])
+def test_wider_stop_is_replayed_forward_only(rows, status, price):
+    from discovery import stop_shadow
+    result = stop_shadow.shadow_one(_EXIT, _bars(rows))
+    assert result["status"] == status and result["shadow_price"] == pytest.approx(price)
+    assert result["difference"] == pytest.approx(10 * (price - 93.9))
+
+
+def test_bad_quote_exits_are_not_counted_and_history_is_kept_apart():
+    from discovery import stop_shadow
+    bad = stop_shadow.shadow_one(_EXIT, _bars([(99, 101, 98, 100), (99, 101, 98, 100)]))
+    assert bad["status"] == "price_never_traded" and bad["difference"] == 0
+    good = stop_shadow.shadow_one(_EXIT, _bars([(95, 96, 93, 94), (95, 99, 94, 98)]))
+    old = {**good, "time": "2026-10-01T15:00:00"}
+    summary = stop_shadow.summarize([bad, good, old])
+    assert summary["forward"]["exits"] == 2 and summary["forward"]["counted"] == 1
+    assert summary["history_that_suggested_it"]["difference_usd"] == pytest.approx(41.0)

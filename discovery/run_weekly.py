@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from discovery import memory, performance
+from discovery import memory, performance, stop_shadow
 from notifications import send_operator_alert
 from scripts.reconcile_fills import messages, reconcile
 
@@ -113,7 +113,12 @@ def main() -> int:
         counts[row["status"]] = counts.get(row["status"], 0) + 1
 
     root.mkdir(parents=True, exist_ok=True)
+    shadow_rows, shadow = stop_shadow.run(events)
+    if shadow_rows:
+        pd.DataFrame(shadow_rows).to_csv(root / "stop_shadow.csv", index=False, encoding="utf-8-sig")
     report = render(today, *reports, lessons, decay, card, proposal, counts)
+    report += ("\n## מעקב צל: עצירת הפסד רחבה יותר (לא משפיע על המסחר)\n```json\n"
+               + json.dumps(shadow, indent=1) + "\n```\n")
     if missed:
         report += "\n## הזדמנויות שהוחמצו\n```json\n" + json.dumps(missed, indent=1) + "\n```\n"
     (root / f"report_{today}.md").write_text(report, encoding="utf-8")
@@ -124,6 +129,9 @@ def main() -> int:
         last = week.iloc[-1]
         summary.append("Last week: " + ", ".join(f"{name} {value:+.2%}" for name, value in last.items()))
     summary.append(f"Predictions {card['predictions']}, resolved {card['resolved']}")
+    ahead = shadow["forward"]
+    summary.append(f"Shadow 8% stop since {stop_shadow.FORWARD_FROM}: {ahead['counted']} exits, "
+                   f"{ahead['difference_usd']:+,.0f} USD versus the live stop")
     summary += decay.get("reasons", [])
     print("delivered:", send_operator_alert("\n".join(summary), markdown=False))
     print("\n".join(summary))
