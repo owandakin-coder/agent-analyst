@@ -309,3 +309,12 @@ def test_a_single_passing_mention_is_not_a_theme():
     filler = "A snack food company selling biscuits. " * 20
     assert screener.themes_for(2000, filler + "It once sponsored a satellite.") == []
     assert screener.themes_for(2000, filler + "satellite imaging and satellite services") == ["space"]
+
+
+def test_position_win_rate_counts_only_held_positions():
+    months = pd.period_range("2020-01", periods=2, freq="M")
+    weights = pd.DataFrame([[0.5, 0.5, 0.0], [0.5, 0.5, 0.0]], index=months, columns=["A", "B", "C"])
+    forward = pd.DataFrame([[0.1, -0.1, np.nan], [0.2, np.nan, 0.3]], index=months, columns=["A", "B", "C"])
+    result = panel_study.profit_factor_by_holding(weights, {"forward": forward})
+    assert result["positions"] == 3 and result["position_win_rate"] == pytest.approx(2 / 3)
+    assert result["position_profit_factor"] == pytest.approx(3.0)

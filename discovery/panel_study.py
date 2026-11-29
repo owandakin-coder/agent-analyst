@@ -97,11 +97,10 @@ def portfolio_returns(weights: pd.DataFrame, panel: dict) -> tuple[pd.Series, fl
 def profit_factor_by_holding(weights: pd.DataFrame, panel: dict) -> dict:
     """Win rate and profit factor over individual (security, month) positions."""
     forward = panel["forward"].reindex(index=weights.index, columns=weights.columns)
-    pnl = (weights * forward).stack()
-    pnl = pnl[pnl != 0]
+    pnl = (weights * forward).where(weights > 0).stack().dropna()   # held positions with an outcome
     gains, losses = pnl[pnl > 0].sum(), -pnl[pnl < 0].sum()
-    return {"positions": int(len(pnl)), "win_rate": float((pnl > 0).mean()),
-            "profit_factor": float(gains / losses) if losses > 0 else None}
+    return {"positions": int(len(pnl)), "position_win_rate": float((pnl > 0).mean()) if len(pnl) else None,
+            "position_profit_factor": float(gains / losses) if losses > 0 else None}
 
 
 def walk_forward_predictions(table: pd.DataFrame, make_model, horizon_target: str = "target",

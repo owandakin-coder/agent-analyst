@@ -4,10 +4,6 @@ name: Stock Panel Backtest
 # that includes companies which stopped trading. Run by hand. Read-only against
 # the broker (asset list and price history); places no orders.
 on:
-  # A change to the study itself runs it once.
-  push:
-    branches: [main]
-    paths: ['discovery/panel.py', 'discovery/panel_study.py', '.github/workflows/research_panel.yml']
   workflow_dispatch:
     inputs:
       top:
