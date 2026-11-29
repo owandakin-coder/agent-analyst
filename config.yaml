@@ -103,6 +103,15 @@ live:
   # execution code (profit_evidence.py), positive in all four windows 2016-2026.
   # The universe is today's large caps, so this carries survivorship bias.
   signal_source: trend
+  # OWNER REQUEST 2026-11-29 (chat): pause automatic Paper trading until the checks
+  # are done, without blocking protective actions. true = no new buys; trailing
+  # stops, exit signals and exposure reduction keep running. Env ATZMA_ENTRIES_PAUSED
+  # overrides. Set to false only when the owner approves resuming.
+  entries_paused: true
+  # Backstop trailing-stop orders held by the broker (GTC), for when the worker is
+  # down. Wider than stop_loss_pct so the worker acts first. Off until approved.
+  broker_stops: false
+  broker_stop_pct: 0.08
   buy_threshold: 0.08
   sell_threshold: -0.05
   max_concentration: 0.12

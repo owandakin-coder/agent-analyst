@@ -80,11 +80,14 @@ class TestVixCache:
 
         def fake_download(*args, **kwargs):
             calls["n"] += 1
-            df = pd.DataFrame({"Close": [21.5]})
-            return df
+            # The shape of a real single-ticker download: a ticker column level.
+            today = pd.Timestamp.now(tz="UTC").normalize().tz_localize(None)
+            return pd.DataFrame([[21.5]], index=[today],
+                                columns=pd.MultiIndex.from_tuples([("Close", "^VIX")]))
 
         monkeypatch.setitem(__import__("sys").modules, "yfinance",
                              type("YF", (), {"download": staticmethod(fake_download)}))
+        monkeypatch.setattr(fetcher, "_vix_from_cboe", lambda: {})
 
         first = fetcher.fetch_vix_raw()
         second = fetcher.fetch_vix_raw()

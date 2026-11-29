@@ -3,6 +3,9 @@ from __future__ import annotations
 
 import math
 
+# client_order_id prefix of the backstop stop orders kept at the broker.
+PROTECTIVE_STOP_PREFIX = "ATZMA-STOP-"
+
 
 def order_status(receipt: dict) -> str:
     return str(receipt.get("status", "")).split(".")[-1].lower()

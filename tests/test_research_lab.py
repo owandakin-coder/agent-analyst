@@ -124,5 +124,6 @@ def test_risk_halt_still_records_the_observed_account_equity(monkeypatch, multi_
     monkeypatch.setattr(trader,"_notify_halt",lambda *_:None)
     saved=[]
     monkeypatch.setattr(live_trader,"save_execution_state",saved.append)
-    assert trader.run_once() is None
+    result = trader.run_once()
+    assert result["entry_blocks"] == ["drawdown_halt"] and result["broker_orders"] == []
     assert saved[-1]["account_sample"]["equity"] == 100000

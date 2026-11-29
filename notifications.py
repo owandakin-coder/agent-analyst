@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -32,18 +33,25 @@ def _send_telegram(message: str, markdown: bool = True) -> bool:
     chat_id = os.getenv("TELEGRAM_CHAT_ID", "")
     if not token or not chat_id:
         return False
-    try:
-        url = f"https://api.telegram.org/bot{token}/sendMessage"
-        data = urllib.parse.urlencode({
-            "chat_id": chat_id,
-            "text": message,
-            "parse_mode": "Markdown" if markdown else "",
-        }).encode()
-        urllib.request.urlopen(url, data, timeout=10)
-        return True
-    except Exception as exc:
-        log.warning("Telegram alert failed to send: %s", exc)
-        return False
+    url = f"https://api.telegram.org/bot{token}/sendMessage"
+    # Telegram rejects the whole message on unbalanced Markdown (an underscore in
+    # a reason code is enough), so retry as plain text.
+    for parse_mode in (("Markdown", "") if markdown else ("",)):
+        fields = {"chat_id": chat_id, "text": message}
+        if parse_mode:
+            fields["parse_mode"] = parse_mode
+        try:
+            urllib.request.urlopen(url, urllib.parse.urlencode(fields).encode(), timeout=10)
+            return True
+        except urllib.error.HTTPError as exc:
+            # The URL holds the bot token: log the status only.
+            log.warning("Telegram alert failed to send: HTTP %s", exc.code)
+            if exc.code != 400:
+                return False
+        except Exception as exc:
+            log.warning("Telegram alert failed to send: %s", type(exc).__name__)
+            return False
+    return False
 
 
 def _send_discord(message: str) -> bool:

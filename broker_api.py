@@ -15,11 +15,12 @@ from pathlib import Path
 from dotenv import load_dotenv
 from execution_runtime import prepare_order, update_order
 from notifications import send_operator_alert
+from order_evidence import PROTECTIVE_STOP_PREFIX
 
 try:
     from alpaca.trading.client import TradingClient
     from alpaca.trading.enums import OrderSide, QueryOrderStatus, TimeInForce
-    from alpaca.trading.requests import GetOrdersRequest, MarketOrderRequest
+    from alpaca.trading.requests import GetOrdersRequest, MarketOrderRequest, TrailingStopOrderRequest
     from alpaca.data.historical import StockHistoricalDataClient
     from alpaca.data.requests import StockBarsRequest, StockLatestQuoteRequest
     from alpaca.data.requests import StockLatestTradeRequest
@@ -30,6 +31,7 @@ except ImportError:
     StockHistoricalDataClient = None
     GetOrdersRequest = None
     MarketOrderRequest = None
+    TrailingStopOrderRequest = None
     OrderSide = None
     QueryOrderStatus = None
     TimeInForce = None
@@ -67,6 +69,7 @@ LIVE_BASE_URL = "https://api.alpaca.markets"
 
 
 TRADE_MAX_AGE_SECONDS = 20
+OPEN_ORDER_STATUSES = {"new", "accepted", "pending_new", "partially_filled", "accepted_for_bidding"}
 MAX_QUOTE_SPREAD = 0.005
 
 
@@ -253,6 +256,8 @@ class AlpacaBrokerAPI:
 
         key = self._order_key(ticker, side, shares)
         client_order_id = self._client_order_id_from_key(key)
+        retry_id = self._retry_id_for_finished_sell(ticker, shares, client_order_id) if side == "sell" else None
+        client_order_id = retry_id or client_order_id
         order_ref = prepare_order({
             "broker_name": self.broker_name,
             "client_order_id": client_order_id,
@@ -264,7 +269,7 @@ class AlpacaBrokerAPI:
             "idempotency_key": key,
         }) or {}
 
-        duplicate = self._check_duplicate_order(ticker, side, shares, client_order_id)
+        duplicate = None if retry_id else self._check_duplicate_order(ticker, side, shares, client_order_id)
         if duplicate:
             update_order({
                 "client_order_id": client_order_id,
@@ -307,6 +312,17 @@ class AlpacaBrokerAPI:
             })
             log.warning("SELL rejected after reconciliation: insufficient shares in %s", ticker)
             return {"status": "REJECTED", "reason": "insufficient_position"}
+
+        # A working backstop stop holds the shares (sell) and trips Alpaca's
+        # wash-trade check (buy), so it goes first; the cycle re-places it.
+        if not self._cancel_protective_stops(ticker):
+            update_order({
+                "client_order_id": client_order_id,
+                "status": "rejected",
+                "event_type": "protective_stop_still_working",
+                "payload": {"ticker": ticker, "side": side.upper(), "shares": shares},
+            })
+            return {"status": "REJECTED", "reason": "protective_stop_not_cancelled", "ticker": ticker}
 
         alpaca_side = OrderSide.BUY if side == "buy" else OrderSide.SELL
         request = MarketOrderRequest(
@@ -358,6 +374,7 @@ class AlpacaBrokerAPI:
                 result["client_order_id"],
             )
             self._record_order_key(key, result)
+            result = self._await_fill(result, price)
             self._write_log(result)
             return result
         except Exception as exc:
@@ -374,6 +391,113 @@ class AlpacaBrokerAPI:
             })
             log.error("ORDER FAILED | %s %s %s | %s", side.upper(), shares, ticker, exc)
             return {"status": "ERROR", "error": str(exc)}
+
+    def _await_fill(self, result: dict, requested_price: float | None) -> dict:
+        """Waits briefly for the broker's execution report and records the real price.
+
+        The acknowledgement of a market order carries no fill; without this the
+        logs only ever held the price the decision was made on.
+        """
+        try:
+            wait = float(os.getenv("ATZMA_FILL_WAIT_SECONDS", "10"))
+        except ValueError:
+            wait = 10.0
+        deadline = time.monotonic() + max(0.0, wait)
+        while result.get("status") in OPEN_ORDER_STATUSES and time.monotonic() < deadline:
+            time.sleep(0.5)
+            order = self.find_order_by_client_order_id(result["client_order_id"])
+            if order is None:
+                break
+            status = str(getattr(order, "status", "")).split(".")[-1].lower()
+            if status not in OPEN_ORDER_STATUSES | {"filled", "canceled", "expired", "rejected"}:
+                break
+            result = {**result, "status": status,
+                      "filled_qty": float(getattr(order, "filled_qty", 0) or 0),
+                      "filled_avg_price": float(getattr(order, "filled_avg_price", 0) or 0)}
+        filled = float(result.get("filled_qty") or 0)
+        fill_price = float(result.get("filled_avg_price") or 0)
+        if filled <= 0 or fill_price <= 0:
+            log.warning("ORDER NOT CONFIRMED | %s %s %s status=%s", result.get("side"),
+                        result.get("shares"), result.get("ticker"), result.get("status"))
+            return result
+        requested = float(requested_price or 0)
+        if requested > 0:
+            # Positive = worse than the decision price (paid more, or received less).
+            sign = 1.0 if result.get("side") == "BUY" else -1.0
+            result["requested_price"] = requested
+            result["slippage_bps"] = round(sign * (fill_price / requested - 1.0) * 10_000, 1)
+        log.info("ORDER FILL | %s %s/%s %s | fill=$%.4f decision=$%.4f slippage_bps=%s status=%s order_id=%s",
+                 result.get("side"), f"{filled:g}", result.get("shares"), result.get("ticker"), fill_price,
+                 requested, result.get("slippage_bps"), result.get("status"), result.get("order_id"))
+        state = "filled" if result.get("status") == "filled" else "partial_fill"
+        try:
+            update_order({"client_order_id": result["client_order_id"], "status": state,
+                          "event_type": state, "order_id": result.get("order_id"), "payload": dict(result)})
+        except Exception as exc:  # the server's reconciliation job picks it up
+            log.warning("Could not record the fill: %s", exc)
+        return result
+
+    def _protective_stop_orders(self) -> list:
+        orders = self.get_open_orders()
+        return [o for o in orders
+                if str(getattr(o, "client_order_id", "") or "").startswith(PROTECTIVE_STOP_PREFIX)]
+
+    def _cancel_protective_stops(self, ticker: str) -> bool:
+        """True when no backstop stop for the ticker is working any more."""
+        try:
+            stops = [o for o in self._protective_stop_orders() if getattr(o, "symbol", "") == ticker]
+            if not stops:
+                return True
+            for order in stops:
+                self._call_with_retry("cancel_order", self._trading.cancel_order_by_id, order.id)
+            for _ in range(10):
+                time.sleep(0.3)
+                if not [o for o in self._protective_stop_orders() if getattr(o, "symbol", "") == ticker]:
+                    return True
+            log.warning("Backstop stop for %s is still working after cancel", ticker)
+            return False
+        except Exception as exc:
+            # Let the order go to the broker, which refuses it if shares are held.
+            log.warning("Could not check backstop stops for %s: %s", ticker, exc)
+            return True
+
+    def sync_protective_stops(self, positions: dict[str, float], trail_pct: float | None) -> list[dict]:
+        """Keeps one GTC trailing-stop sell per holding at the broker.
+
+        It runs inside Alpaca, so it still protects when this worker is down.
+        trail_pct=None removes every backstop stop (feature switched off).
+        """
+        open_orders = list(self.get_open_orders())
+        stops: dict[str, list] = {}
+        busy: set[str] = set()
+        for order in open_orders:
+            symbol = getattr(order, "symbol", "")
+            if str(getattr(order, "client_order_id", "") or "").startswith(PROTECTIVE_STOP_PREFIX):
+                stops.setdefault(symbol, []).append(order)
+            else:
+                busy.add(symbol)
+        wanted = {t: int(q) for t, q in positions.items() if trail_pct and int(q) >= 1 and t not in busy}
+        changes: list[dict] = []
+        for symbol, orders in stops.items():
+            keep = len(orders) == 1 and int(float(getattr(orders[0], "qty", 0) or 0)) == wanted.get(symbol)
+            if keep:
+                wanted.pop(symbol)
+                continue
+            for order in orders:
+                self._call_with_retry("cancel_order", self._trading.cancel_order_by_id, order.id)
+                changes.append({"action": "cancel", "ticker": symbol})
+            if symbol in wanted:
+                wanted.pop(symbol)  # re-placed next cycle, once the cancel is done
+        for symbol, qty in wanted.items():
+            client_order_id = f"{PROTECTIVE_STOP_PREFIX}{symbol}-{int(time.time())}"
+            request = TrailingStopOrderRequest(
+                symbol=symbol, qty=qty, side=OrderSide.SELL, time_in_force=TimeInForce.GTC,
+                trail_percent=round(float(trail_pct) * 100, 2), client_order_id=client_order_id)
+            self._call_with_retry("submit_order", self._trading.submit_order, request)
+            changes.append({"action": "place", "ticker": symbol, "qty": qty, "trail_pct": trail_pct})
+        for change in changes:
+            log.info("BACKSTOP STOP | %s", change)
+        return changes
 
     def _call_with_retry(self, label: str, fn, *args, **kwargs):
         last_exc = None
@@ -411,6 +535,39 @@ class AlpacaBrokerAPI:
             return {"source": "broker_history", "order_id": getattr(order, "id", None)}
         return None
 
+    def _retry_id_for_finished_sell(self, ticker: str, shares: int, client_order_id: str) -> str | None:
+        """A fresh client id when today's identical SELL has already ended.
+
+        Duplicate protection exists to stop one instruction running twice. Once
+        the earlier order is canceled, rejected or filled, it must not block a
+        protective sell of shares that are still held. None keeps the guard.
+        """
+        if GetOrdersRequest is None or QueryOrderStatus is None:
+            return None
+        try:
+            after = datetime.now(timezone.utc) - timedelta(days=max(DUPLICATE_WINDOW_DAYS, 1))
+            request = GetOrdersRequest(status=QueryOrderStatus.ALL, limit=RECENT_ORDERS_LIMIT, after=after)
+            orders = list(self._call_with_retry("get_orders", self._trading.get_orders, filter=request) or [])
+        except Exception:
+            return None  # the duplicate check below fails closed on the same error
+        earlier = []
+        for order in orders:
+            cid = str(getattr(order, "client_order_id", "") or "")
+            same_id = cid == client_order_id or cid.startswith(client_order_id + "-R")
+            same_instruction = (
+                getattr(order, "symbol", "") == ticker
+                and str(getattr(order, "side", "")).split(".")[-1].upper() == "SELL"
+                and int(float(getattr(order, "qty", 0) or 0)) == shares
+                and not cid.startswith(PROTECTIVE_STOP_PREFIX)
+                and (getattr(order, "submitted_at", None) is None
+                     or self._same_utc_day(order.submitted_at, datetime.now(timezone.utc))))
+            if same_id or same_instruction:
+                earlier.append(order)
+        finished = {"filled", "canceled", "cancelled", "expired", "rejected"}
+        if not earlier or any(str(getattr(o, "status", "")).split(".")[-1].lower() not in finished for o in earlier):
+            return None
+        return f"{client_order_id}-R{len(earlier)}"
+
     def _find_matching_broker_order(self, ticker: str, side: str, shares: int, client_order_id: str):
         if GetOrdersRequest is None or QueryOrderStatus is None:
             return None
@@ -426,6 +583,8 @@ class AlpacaBrokerAPI:
             order_client_id = getattr(order, "client_order_id", "")
             if order_client_id == client_order_id:
                 return order
+            if str(order_client_id or "").startswith(PROTECTIVE_STOP_PREFIX):
+                continue
             if order_symbol == ticker and order_side == side.upper() and order_qty == shares:
                 submitted_at = getattr(order, "submitted_at", None)
                 if submitted_at is None or self._same_utc_day(submitted_at, datetime.now(timezone.utc)):
@@ -516,6 +675,9 @@ class AlpacaBrokerAPI:
         for order in orders or []:
             side = str(getattr(order, "side", "")).split(".")[-1].upper()
             status = str(getattr(order, "status", "")).split(".")[-1].lower()
+            backstop = str(getattr(order, "client_order_id", "") or "").startswith(PROTECTIVE_STOP_PREFIX)
+            if backstop and status != "filled":
+                continue  # a waiting stop has sold nothing
             if side == "SELL" and status not in {"canceled", "cancelled", "expired", "rejected"}:
                 sold.add(getattr(order, "symbol", ""))
         sold.discard("")

@@ -288,6 +288,10 @@ def poll_once(*, worker_id: str | None = None, lease_seconds: int = 90) -> int:
     if started.get("error"):
         return 1
 
+    # The server may allow a cycle for risk-reducing orders only (paused, or a
+    # daily-loss breach awaiting reset). Never carry it into the next request.
+    os.environ["ATZMA_ENTRIES_BLOCKED"] = str(started.get("entries_blocked_reason") or "")
+
     heartbeat = _LeaseHeartbeat(worker_id=worker_id, request_id=request_id, lease_seconds=lease_seconds, token=token)
     heartbeat.start()
     _install_runtime_hooks(request_id, token, worker_id)
@@ -314,6 +318,7 @@ def poll_once(*, worker_id: str | None = None, lease_seconds: int = 90) -> int:
         )
     finally:
         heartbeat.stop()
+        os.environ.pop("ATZMA_ENTRIES_BLOCKED", None)
 
 
 def reconcile_open_orders(*, token: str | None = None, limit: int = 20) -> dict:

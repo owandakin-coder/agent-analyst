@@ -160,6 +160,18 @@ class Config:
         return str(self.get("live", "signal_source", default="model"))
 
     @property
+    def live_entries_paused(self) -> bool:
+        return bool(self.get("live", "entries_paused", default=False))
+
+    @property
+    def live_broker_stops(self) -> bool:
+        return bool(self.get("live", "broker_stops", default=False))
+
+    @property
+    def live_broker_stop_pct(self) -> float:
+        return float(self.get("live", "broker_stop_pct", default=0.08))
+
+    @property
     def live_reentry_cooldown_days(self) -> int:
         # Calendar days a ticker stays un-buyable after any SELL of it. 0 disables.
         return int(self.get("live", "reentry_cooldown_days", default=3))

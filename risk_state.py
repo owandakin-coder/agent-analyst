@@ -29,6 +29,7 @@ def restore(trader, state: dict) -> None:
             raise ValueError("Invalid persisted trade outcomes")
     trader.risk_manager._trade_outcomes = {t: list(v[-100:]) for t, v in outcomes.items()}
     trader._shadow_portfolios = dict(state.get("shadow_portfolios", {}))
+    trader._alert_days = {str(k): str(v) for k, v in (state.get("alert_days") or {}).items()}
 
 
 def snapshot(trader) -> dict:
@@ -38,5 +39,6 @@ def snapshot(trader) -> dict:
             "entry_prices": dict(trader._entry_prices), "trailing_highs": dict(trader._trailing_highs),
             "trade_outcomes": trader.risk_manager._trade_outcomes,
             "shadow_portfolios": trader._shadow_portfolios,
+            "alert_days": dict(getattr(trader, "_alert_days", {})),
             "research_samples": getattr(trader, "_latest_research_samples", []),
             "account_sample": getattr(trader, "_latest_account_sample", None)}

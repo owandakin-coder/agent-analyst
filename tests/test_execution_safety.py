@@ -156,11 +156,14 @@ def test_daily_loss_breach_halts_execution(monkeypatch, multi_featured):
         "positions": {"AAPL": 10.0},
         "position_details": {"AAPL": {"qty": 10.0, "unrealized_pl": -2_500.0}},
     })
-    executed = {"called": False}
-    monkeypatch.setattr(trader, "_execute_actions", lambda *args, **kwargs: executed.__setitem__("called", True))
+    actions = []
+    monkeypatch.setattr(trader, "_execute_actions", lambda action, *args, **kwargs: actions.append(action) or [])
 
-    assert trader.run_once() is None
-    assert executed["called"] is False
+    result = trader.run_once()
+
+    # The breaker stops new exposure, not the cycle: no positive action may remain.
+    assert "daily_loss_limit" in result["entry_blocks"]
+    assert actions and (actions[0] <= 0).all()
 
 
 def test_closed_position_daily_loss_survives_worker_restart(monkeypatch, multi_featured):

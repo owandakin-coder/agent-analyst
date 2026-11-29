@@ -26,7 +26,7 @@ from execution_runtime import load_execution_state, save_execution_state
 import risk_state
 import model_registry
 from research_lab import evaluate_shadows, positive_action_weights
-from order_evidence import confirmed_fill, requires_reconciliation
+from order_evidence import PROTECTIVE_STOP_PREFIX, confirmed_fill, requires_reconciliation
 from execution_runtime import emit_execution_event, emit_risk_event
 from multi_agent import MultiAgentDecisionEngine, TREND_HISTORY_ROWS
 from research_agents import ResearchAgentPanel
@@ -73,6 +73,14 @@ def _daily_unrealized_loss_limit() -> float:
     except Exception:
         return 4000.0
 
+def _entries_paused() -> bool:
+    """Owner pause: no new buys, protective sells keep running."""
+    override = os.getenv("ATZMA_ENTRIES_PAUSED", "").strip().lower()
+    if override:
+        return override not in {"0", "false", "no"}
+    return bool(ENTRIES_PAUSED)
+
+
 # ─── קבועים (מ-config.yaml) ─────────────────────────────────────────────────
 try:
     from config_loader import CFG as _CFG
@@ -89,6 +97,9 @@ try:
     APPROVAL_RULE = _CFG.live_approval_rule
     REENTRY_COOLDOWN_DAYS = _CFG.live_reentry_cooldown_days
     SIGNAL_SOURCE = _CFG.live_signal_source
+    ENTRIES_PAUSED = _CFG.live_entries_paused
+    BROKER_STOPS = _CFG.live_broker_stops
+    BROKER_STOP_PCT = _CFG.live_broker_stop_pct
     RESEARCH_AGENT_COUNT = _CFG.get("research_agents", "count", default=0)
     NO_MARGIN = _CFG.live_no_margin
     AUTO_DELEVERAGE = _CFG.live_auto_deleverage
@@ -113,6 +124,10 @@ except Exception:
     APPROVAL_RULE = "unanimous"
     REENTRY_COOLDOWN_DAYS = 3
     SIGNAL_SOURCE = "model"
+    # Without a readable config the safe choice is no new exposure.
+    ENTRIES_PAUSED = True
+    BROKER_STOPS = False
+    BROKER_STOP_PCT = 0.08
     NO_MARGIN = True
     AUTO_DELEVERAGE = True
     PRICE_MIN = 1.0
@@ -168,6 +183,13 @@ class LiveTrader:
 
     # Tickers whose current price is not trustworthy; set per cycle.
     _unreliable_tickers: frozenset = frozenset()
+    # Why new buys are refused in this cycle (empty = allowed). Sells are never
+    # blocked by these: they only reduce exposure.
+    _entry_blocks: tuple = ()
+    # Tickers with a sell already sent in this cycle, and whether any sell is
+    # still unconfirmed (no buys until the account is known again).
+    _exiting_tickers: frozenset = frozenset()
+    _unsettled_sell: bool = False
 
     def __init__(
         self,
@@ -218,6 +240,7 @@ class LiveTrader:
         self._trailing_highs: dict[str, float] = {}   # max price since entry
         self._unreliable_tickers: set[str] = set()    # wide quote, no recent trade
         self.stop_loss_pct: float = STOP_LOSS_PCT
+        self._alert_days: dict[str, str] = {}
         risk_state.restore(self, load_execution_state())
 
     def _portfolio_market_value(self, prices: dict[str, float], positions: dict[str, float]) -> float:
@@ -293,6 +316,7 @@ class LiveTrader:
             positions[ticker] = max(0.0, positions.get(ticker, 0.0) - filled)
             cash += filled * fill_price
             if requires_reconciliation(result):
+                self._unsettled_sell = True
                 break
 
         return cash, positions
@@ -365,6 +389,16 @@ class LiveTrader:
         """
         # ── נתונים עדכניים ──────────────────────────────────────────────────
         emit_execution_event("execution_started", {"tickers": self.tickers, "initial_capital": self.initial_capital})
+        blocks: list[str] = []
+        self._entry_blocks = blocks
+        self._exiting_tickers = set()
+        self._unsettled_sell = False
+        if _entries_paused():
+            blocks.append("owner_pause")
+        # Set by the worker when the server allows only risk-reducing orders.
+        server_block = os.getenv("ATZMA_ENTRIES_BLOCKED", "").strip()
+        if server_block:
+            blocks.append(server_block)
         try:
             state = load_control_state()
             allowed, reason = can_trade(state)
@@ -380,14 +414,19 @@ class LiveTrader:
             log.warning(f"Control plane unavailable: {exc}")
             allowed, reason = (False, "control_plane_unavailable") if _fail_closed_control_enabled() else (True, None)
 
-        if not allowed:
+        if not allowed and reason == "paused":
+            blocks.append("control_paused")
+        elif not allowed:
+            # Emergency stop is the operator's "send nothing" switch. Without the
+            # control plane it cannot be ruled out, so that also sends nothing.
             status = "emergency stop" if reason == "emergency_stop" else "paused"
             if reason == "control_plane_unavailable":
                 status = "control plane unavailable"
             log.warning(f"Trading skipped by control plane: {status}")
             emit_execution_event("execution_blocked", {"reason": reason or status})
-            self._telegram(
-                f"⏸ *Agent skipped* — control plane is {status}.\n"
+            self._alert(
+                f"control_{reason}",
+                f"⏸ *Agent skipped* — control plane is {status}. No orders, including protective sells.\n"
                 f"Date: {datetime.now().strftime('%Y-%m-%d %H:%M')}"
             )
             return
@@ -396,8 +435,11 @@ class LiveTrader:
         try:
             fresh_data = self._fetch_fresh_data()
         except Exception as exc:
+            # Stops need only live prices and the stored highs, so keep going.
             log.error(f"Failed to fetch data: {exc}")
-            return
+            self._alert("market_data", f"⚠️ Market history unavailable: {exc}. Protective sells only.")
+            fresh_data = {}
+            blocks.append("market_data_unavailable")
 
         # ── מחירים נוכחיים ──────────────────────────────────────────────────
         current_prices = self.broker.get_latest_prices(self.tickers)
@@ -411,12 +453,13 @@ class LiveTrader:
                 for t in self.tickers if t in fresh_data
             }
         current_prices = self.validate_prices(current_prices, fresh_data)
+        stale: set[str] = set()
         if not self._quotes_are_fresh(quote_info, current_prices):
-            emit_execution_event("execution_aborted", {"reason": "stale_quotes", "quotes": quote_info})
-            log.error("Aborting execution due to stale or missing live quotes.")
-            return
+            stale = {t for t in self.tickers if not self._quotes_are_fresh(quote_info, current_prices, [t])}
+            stale = stale or set(self.tickers)
+            blocks.append("stale_quotes")
         self._execution_quotes = quote_info
-        self._unreliable_tickers = {t for t, info in quote_info.items() if info.get("reliable") is False}
+        self._unreliable_tickers = {t for t, info in quote_info.items() if info.get("reliable") is False} | stale
         if self._unreliable_tickers:
             log.warning("Unreliable quotes, no stops or orders this cycle: %s", sorted(self._unreliable_tickers))
         log.info(f"Prices: {current_prices}")
@@ -429,6 +472,10 @@ class LiveTrader:
         positions = snapshot["positions"]
         cash      = snapshot["cash"]
         buying_power = float(snapshot.get("buying_power", cash) or cash)
+        if stale and not any(positions.get(t, 0.0) > 0 and t not in self._unreliable_tickers for t in self.tickers):
+            emit_execution_event("execution_aborted", {"reason": "stale_quotes", "quotes": quote_info})
+            log.error("Aborting execution due to stale or missing live quotes.")
+            return
         self._hydrate_entry_state_from_broker(positions, snapshot, current_prices)
         self._clamp_trailing_highs(fresh_data, current_prices)
         net_worth = float(snapshot["equity"] if snapshot.get("equity") is not None else cash + sum(
@@ -463,14 +510,37 @@ class LiveTrader:
                 "net_worth": net_worth,
                 "drawdown": drawdown,
             })
-            log.warning("Daily loss circuit breaker triggered. Skipping this cycle.")
-            return
+            blocks.append("daily_loss_limit")
+            log.warning("Daily loss circuit breaker triggered. No new buys; protective sells stay active.")
+            self._alert("daily_loss", f"🚨 Daily loss limit hit. Net worth ${net_worth:,.0f}. "
+                                      "New buys stopped; protective sells stay active.")
         if self.risk_manager.is_halted:
-            log.warning("TRADING HALTED by RiskManager. Skipping this cycle.")
+            blocks.append("drawdown_halt")
+            log.warning("TRADING HALTED by RiskManager. No new buys; protective sells stay active.")
             if not prev_halted:
                 self._notify_halt(net_worth, drawdown)
             emit_risk_event("risk_halted", {"drawdown": drawdown, "net_worth": net_worth})
-            return
+
+        # ── Protective sells, before anything that can fail ──────────────────
+        self._update_trailing_highs(positions, current_prices)
+        # Save protection levels BEFORE any broker mutation.
+        save_execution_state(risk_state.snapshot(self))
+        protective_events: list[dict] = []
+        sold_before = dict(positions)
+        cash, positions = self._run_protective_exits(current_prices, cash, positions, protective_events)
+        if positions != sold_before:
+            refreshed = self._reconcile_snapshot()
+            if refreshed is None:
+                return self._protective_result(protective_events, net_worth, cash, blocks)
+            cash = refreshed["cash"]
+            buying_power = float(refreshed.get("buying_power", cash) or cash)
+            positions.update(refreshed["positions"])
+        if blocks:
+            log.warning("New buys blocked this cycle: %s", ", ".join(blocks))
+            emit_execution_event("entries_blocked", {"reasons": list(blocks)})
+        if not fresh_data:
+            self._sync_broker_stops(positions)
+            return self._protective_result(protective_events, net_worth, cash, blocks)
 
         # ── Regime detection ─────────────────────────────────────────────────
         regime_signal = self._detect_regime(fresh_data)
@@ -495,7 +565,7 @@ class LiveTrader:
         obs = self._build_observation(fresh_data, cash, net_worth, drawdown)
         if obs is None:
             log.error("Could not build observation. Skipping cycle.")
-            return
+            return self._protective_result(protective_events, net_worth, cash, blocks)
 
         # ── חיזוי פעולה ─────────────────────────────────────────────────────
         # NOTE: enrich_observation (alt data features) is only appended AFTER
@@ -514,7 +584,7 @@ class LiveTrader:
         raw_action = np.array(raw_action).flatten()
         if raw_action.size != self.num_stocks or not np.isfinite(raw_action).all() or (np.abs(raw_action) > 1).any():
             emit_execution_event("execution_aborted", {"reason": "invalid_model_action"})
-            return
+            return self._protective_result(protective_events, net_worth, cash, blocks)
 
         raw_action = self._apply_signal_source(raw_action, fresh_data, positions)
         decision_bundle = self._multi_agent.evaluate(
@@ -540,11 +610,15 @@ class LiveTrader:
 
         # התאמת גודל פוזיציה לפי סיכון (with regime multiplier + kelly + correlation)
         price_history = {t: fresh_data[t]["close"] for t in self.tickers if t in fresh_data}
+        unscaled = action
         action = self.risk_manager.scale_action(
             action,
             tickers=self.tickers,
             price_history=price_history,
         )
+        if self.risk_manager.is_halted:
+            # scale_action zeroes everything when halted; exits must survive.
+            action = np.minimum(unscaled, 0.0)
         log.info(f"Scaled action: {action.round(3)}")
 
         # Every independent strategy trades only in a simulated shadow ledger.
@@ -564,14 +638,17 @@ class LiveTrader:
             sample["champion_id"] = champion_id
             sample["decision_regime"] = decision_bundle.regime
         self._latest_research_samples = research_samples
-        for ticker, held in positions.items():
-            if held > 0 and ticker in current_prices and ticker not in self._unreliable_tickers:
-                self._trailing_highs[ticker] = max(self._trailing_highs.get(ticker, current_prices[ticker]), current_prices[ticker])
+        self._update_trailing_highs(positions, current_prices)
         # Save protection levels and shadow marks BEFORE any broker mutation.
         save_execution_state(risk_state.snapshot(self))
 
         # ── המרה לפקודות ────────────────────────────────────────────────────
-        broker_orders = self._execute_actions(action, current_prices, cash, positions, buying_power)
+        # Shadow portfolios above keep the strategy's own view; the real orders
+        # lose their buy side while entries are blocked.
+        orders_action = np.minimum(action, 0.0) if blocks else action
+        broker_orders = protective_events + (
+            self._execute_actions(orders_action, current_prices, cash, positions, buying_power) or [])
+        self._sync_broker_stops(positions)
         self.last_cycle_result = {
             "timestamp": datetime.now(timezone.utc).isoformat(),
             "model_version": champion_id,
@@ -600,6 +677,7 @@ class LiveTrader:
             "summary": decision_bundle.top_summary(),
             "decisions": [decision.as_dict() for decision in decision_bundle.decisions],
             "broker_orders": broker_orders,
+            "entry_blocks": list(blocks),
         }
         write_last_decision(self.last_cycle_result)
 
@@ -607,6 +685,30 @@ class LiveTrader:
         self._send_daily_summary(net_worth, cash, drawdown, action, current_prices, decision_bundle)
         emit_execution_event("execution_completed", {"summary": self.last_cycle_result.get("summary"), "broker_orders": broker_orders})
         return self.last_cycle_result
+
+    def _protective_result(self, events: list[dict], net_worth: float, cash: float, blocks: list[str]) -> dict | None:
+        """Result of a cycle that ended before a decision. None when nothing was sent."""
+        if not events:
+            return None
+        self.last_cycle_result = {
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "summary": f"protective sells only: {len(events)} order(s)",
+            "net_worth": float(net_worth), "cash": float(cash),
+            "broker_orders": events, "entry_blocks": list(blocks),
+        }
+        emit_execution_event("execution_completed", {"summary": self.last_cycle_result["summary"], "broker_orders": events})
+        return self.last_cycle_result
+
+    def _sync_broker_stops(self, positions: dict[str, float]) -> None:
+        """Backstop stop orders at the broker (off unless live.broker_stops)."""
+        sync = getattr(self.broker, "sync_protective_stops", None)
+        if not callable(sync):
+            return
+        try:
+            sync(dict(positions), BROKER_STOP_PCT if BROKER_STOPS else None)
+        except Exception as exc:
+            log.warning("Broker stop sync failed: %s", exc)
+            self._alert("broker_stops", f"⚠️ Broker stop orders could not be updated: {exc}")
 
     def _seconds_until_next_open(self, buffer_minutes: int = 5) -> float:
         """מחשב שניות עד לפתיחת השוק הבאה (+ חיץ בדקות)."""
@@ -713,14 +815,15 @@ class LiveTrader:
                     )
         return validated
 
-    def _quotes_are_fresh(self, quote_info: dict[str, dict], prices: dict[str, float]) -> bool:
+    def _quotes_are_fresh(self, quote_info: dict[str, dict], prices: dict[str, float],
+                          tickers: list[str] | None = None) -> bool:
         if not _require_fresh_quotes():
             return True
         if not prices:
             return False
         now = datetime.now(timezone.utc)
         max_age = _fresh_quote_max_age_seconds()
-        for ticker in self.tickers:
+        for ticker in (self.tickers if tickers is None else tickers):
             if ticker not in prices:
                 return False
             try:
@@ -831,62 +934,18 @@ class LiveTrader:
         if action.size != self.num_stocks or not np.isfinite(action).all() or (np.abs(action) > 1).any():
             raise ValueError("Invalid execution action")
         # Do not overlap new exposure with unsettled broker instructions,
-        # including orders placed by another client on the same account.
-        if hasattr(self.broker, "get_open_orders") and self.broker.get_open_orders():
-            emit_execution_event("execution_blocked", {"reason": "open_broker_orders"})
-            return order_events
+        # including orders placed by another client on the same account. A sell
+        # of another ticker only reduces risk, so it is still allowed.
+        pending, buys_blocked = self._pending_order_symbols()
         buy_threshold = BUY_THRESHOLD
         sell_threshold = SELL_THRESHOLD
         # buying_power is broker-granted (margin) capital, always >= cash. On a
         # cash-only stub/account it equals cash, so this is a no-op there.
         buying_power = float(buying_power) if buying_power is not None else cash
-        exited_tickers: set[str] = set()
 
         # ── Trailing Stop-Loss ────────────────────────────────────────────────
-        # Updates the high-water mark per ticker and sells if price drops
-        # more than stop_loss_pct below that mark (protects accumulated gains).
-        for ticker in list(positions.keys()):
-            held  = positions.get(ticker, 0.0)
-            price = prices.get(ticker, 0.0)
-            entry = self._entry_prices.get(ticker, 0.0)
-            if held <= 0 or entry <= 0 or price <= 0 or ticker in self._unreliable_tickers:
-                continue
-
-            # Update trailing high-water mark
-            prev_high = self._trailing_highs.get(ticker, entry)
-            trail_high = max(prev_high, price)
-            self._trailing_highs[ticker] = trail_high
-
-            # Check if price has fallen stop_loss_pct below the trailing high
-            drop_pct = (trail_high - price) / trail_high
-            if drop_pct >= self.stop_loss_pct:
-                log.warning(
-                    f"TRAILING STOP triggered: {ticker} dropped {drop_pct:.1%} "
-                    f"from high ${trail_high:.2f} → now ${price:.2f}. Selling all."
-                )
-                result = self._place_order("sell", ticker, int(held), price)
-                exited_tickers.add(ticker)
-                order_events.append({"event_type": "trailing_stop_exit", **result})
-                filled, fill_price = confirmed_fill(result)
-                if filled > 0:
-                    # Record Kelly outcome
-                    entry = self._entry_prices.get(ticker, 0.0)
-                    if entry > 0:
-                        pnl_pct = (fill_price - entry) / entry
-                        self.risk_manager.record_trade_outcome(ticker, pnl_pct)
-                    positions[ticker] = max(0.0, held - filled)
-                    cash += filled * fill_price
-                    if positions[ticker] == 0:
-                        self._entry_prices.pop(ticker, None)
-                        self._trailing_highs.pop(ticker, None)
-                    self._telegram(
-                        f"🛑 *Trailing Stop triggered*\n"
-                        f"{ticker}: -{drop_pct:.1%} from high\n"
-                        f"High: ${trail_high:.2f} → Now: ${price:.2f}\n"
-                        f"Confirmed sold {filled:g} shares."
-                    )
-                if requires_reconciliation(result):
-                    return order_events
+        exited_tickers: set[str] = set(self._exiting_tickers) | pending
+        cash = self._trailing_stop_exits(prices, cash, positions, order_events, exited_tickers)
 
         # ── מכירות קודם (לשחרר מזומן) ──────────────────────────────────────
         sells_executed = 0
@@ -895,7 +954,8 @@ class LiveTrader:
             held  = positions.get(ticker, 0.0)
             price = prices.get(ticker, 0.0)
 
-            if act < sell_threshold and held > 0 and price > 0 and ticker not in self._unreliable_tickers:
+            if (act < sell_threshold and held > 0 and price > 0 and ticker not in self._unreliable_tickers
+                    and ticker not in exited_tickers):
                 shares_to_sell = max(1, int(held * abs(act)))
                 log.info(f"Action {act:.3f} -> SELL {shares_to_sell} {ticker} @ ${price:.2f}")
                 result = self._place_order("sell", ticker, shares_to_sell, price)
@@ -913,7 +973,10 @@ class LiveTrader:
                         self.risk_manager.record_trade_outcome(ticker, pnl_pct)
                         log.debug(f"Kelly record: {ticker} pnl={pnl_pct:+.2%}")
                 if requires_reconciliation(result):
-                    return order_events
+                    self._unsettled_sell = True
+
+        if self._unsettled_sell:
+            return order_events
 
         # ── רענון מזומן אחרי מכירות ─────────────────────────────────────────
         if sells_executed > 0:
@@ -932,7 +995,9 @@ class LiveTrader:
 
         net_worth_total = cash + self._portfolio_market_value(prices, positions)
         cash, positions = self._auto_deleverage_if_needed(prices, positions, cash, net_worth_total, order_events)
-        if order_events and requires_reconciliation(order_events[-1]):
+        if self._unsettled_sell or (order_events and requires_reconciliation(order_events[-1])):
+            return order_events
+        if buys_blocked or self._entry_blocks:
             return order_events
 
         # ── קניות אחר כך ─────────────────────────────────────────────────────
@@ -1038,7 +1103,116 @@ class LiveTrader:
 
         return order_events
 
+    def _pending_order_symbols(self) -> tuple[set[str], bool]:
+        """(tickers with a working order, whether buys must wait).
+
+        The broker's own backstop stops are not "pending" instructions: they are
+        cancelled by the broker adapter right before a sell of the same ticker.
+        """
+        if not hasattr(self.broker, "get_open_orders"):
+            return set(), False
+        try:
+            orders = list(self.broker.get_open_orders() or [])
+        except Exception as exc:
+            log.warning("Open orders unreadable; no buys this cycle: %s", exc)
+            return set(), True
+        symbols: set[str] = set()
+        waiting = False
+        for order in orders:
+            get = order.get if isinstance(order, dict) else lambda key, _o=order: getattr(_o, key, None)
+            if str(get("client_order_id") or "").startswith(PROTECTIVE_STOP_PREFIX):
+                continue
+            waiting = True
+            if get("symbol"):
+                symbols.add(str(get("symbol")))
+        if waiting:
+            emit_execution_event("execution_blocked", {"reason": "open_broker_orders"})
+        return symbols, waiting
+
+    def _update_trailing_highs(self, positions: dict[str, float], prices: dict[str, float]) -> None:
+        for ticker, held in positions.items():
+            price = prices.get(ticker, 0.0)
+            if held > 0 and price > 0 and ticker not in self._unreliable_tickers:
+                self._trailing_highs[ticker] = max(self._trailing_highs.get(ticker, price), price)
+
+    def _run_protective_exits(self, prices: dict[str, float], cash: float, positions: dict[str, float],
+                              order_events: list[dict]) -> tuple[float, dict[str, float]]:
+        """Trailing stops and exposure reduction. Needs no history, model or regime."""
+        positions = dict(positions)
+        pending, _ = self._pending_order_symbols()
+        exited = set(self._exiting_tickers) | pending
+        cash = self._trailing_stop_exits(prices, cash, positions, order_events, exited)
+        if not self._unsettled_sell:
+            net_worth = cash + self._portfolio_market_value(prices, positions)
+            # Deleverage needs a price for every holding to measure exposure.
+            if all(t not in self._unreliable_tickers for t, q in positions.items() if q > 0):
+                before = len(order_events)
+                cash, positions = self._auto_deleverage_if_needed(prices, positions, cash, net_worth, order_events)
+                exited.update(str(e.get("ticker")) for e in order_events[before:] if e.get("ticker"))
+        self._exiting_tickers = set(self._exiting_tickers) | (exited - pending)
+        return cash, positions
+
+    def _trailing_stop_exits(self, prices: dict[str, float], cash: float, positions: dict[str, float],
+                             order_events: list[dict], exited_tickers: set[str]) -> float:
+        """Sells every holding that fell stop_loss_pct below its high-water mark.
+
+        Updates positions and exited_tickers in place and returns the new cash.
+        One unconfirmed sell does not hold back the stops of other tickers.
+        """
+        for ticker in list(positions.keys()):
+            held  = positions.get(ticker, 0.0)
+            price = prices.get(ticker, 0.0)
+            entry = self._entry_prices.get(ticker, 0.0)
+            if (held <= 0 or entry <= 0 or price <= 0 or ticker in self._unreliable_tickers
+                    or ticker in exited_tickers):
+                continue
+
+            # Update trailing high-water mark
+            prev_high = self._trailing_highs.get(ticker, entry)
+            trail_high = max(prev_high, price)
+            self._trailing_highs[ticker] = trail_high
+
+            # Check if price has fallen stop_loss_pct below the trailing high
+            drop_pct = (trail_high - price) / trail_high
+            if drop_pct >= self.stop_loss_pct:
+                log.warning(
+                    f"TRAILING STOP triggered: {ticker} dropped {drop_pct:.1%} "
+                    f"from high ${trail_high:.2f} → now ${price:.2f}. Selling all."
+                )
+                result = self._place_order("sell", ticker, int(held), price)
+                exited_tickers.add(ticker)
+                order_events.append({"event_type": "trailing_stop_exit", **result})
+                filled, fill_price = confirmed_fill(result)
+                if filled > 0:
+                    # Record Kelly outcome
+                    entry = self._entry_prices.get(ticker, 0.0)
+                    if entry > 0:
+                        pnl_pct = (fill_price - entry) / entry
+                        self.risk_manager.record_trade_outcome(ticker, pnl_pct)
+                    positions[ticker] = max(0.0, held - filled)
+                    cash += filled * fill_price
+                    if positions[ticker] == 0:
+                        self._entry_prices.pop(ticker, None)
+                        self._trailing_highs.pop(ticker, None)
+                    self._telegram(
+                        f"🛑 *Trailing Stop triggered*\n"
+                        f"{ticker}: -{drop_pct:.1%} from high\n"
+                        f"High: ${trail_high:.2f} → Now: ${price:.2f}\n"
+                        f"Confirmed sold {filled:g} shares at ${fill_price:.2f}."
+                    )
+                if requires_reconciliation(result):
+                    self._unsettled_sell = True
+                    if result.get("status") != "REJECTED":
+                        self._exiting_tickers = set(self._exiting_tickers) | {ticker}
+                if str(result.get("status", "")).upper() in {"REJECTED", "ERROR"}:
+                    self._alert(f"stop_failed_{ticker}",
+                                f"🚨 Protective sell of {ticker} failed: {result.get('reason') or result.get('error')}")
+        return cash
+
     def _place_order(self, side: str, ticker: str, shares: int, price: float) -> dict:
+        reducing = side == "sell"
+        if not reducing and self._entry_blocks:
+            return {"status": "REJECTED", "reason": "entries_blocked", "ticker": ticker}
         # Model/data work can take time. A pause or aged quote must also stop
         # orders after the initial cycle check, including later orders in a batch.
         if hasattr(self, "_execution_quotes"):
@@ -1046,8 +1220,13 @@ class LiveTrader:
                 allowed, reason = can_trade(load_control_state())
             except Exception:
                 allowed, reason = False, "control_plane_unavailable"
-            if not allowed or not self._quotes_are_fresh(self._execution_quotes, {t: q.get("price", 0) for t, q in self._execution_quotes.items()}):
-                return {"status": "REJECTED", "reason": reason or "stale_quotes_before_submission"}
+            if not allowed and reducing and reason == "paused":
+                allowed = True
+            # A sell needs only its own ticker's quote to be current.
+            scope = [ticker] if reducing else None
+            quotes = {t: q.get("price", 0) for t, q in self._execution_quotes.items()}
+            if not allowed or not self._quotes_are_fresh(self._execution_quotes, quotes, scope):
+                return {"status": "REJECTED", "reason": reason if not allowed else "stale_quotes_before_submission"}
             if hasattr(self.broker, "is_market_open") and not self.broker.is_market_open():
                 return {"status": "REJECTED", "reason": "market_closed_before_submission"}
         return getattr(self.broker, side)(ticker, shares, price)
@@ -1192,9 +1371,19 @@ class LiveTrader:
     # התראות Telegram
     # ──────────────────────────────────────────────────────────────────────────
 
-    def _telegram(self, msg: str):
-        """שליחת הודעה גנרית לטלגרם."""
-        send_operator_alert(msg, markdown=True)
+    def _telegram(self, msg: str) -> bool:
+        """שליחת הודעה גנרית לטלגרם. True only when a channel accepted it."""
+        return bool(send_operator_alert(msg, markdown=True))
+
+    def _alert(self, key: str, msg: str) -> bool:
+        """Sends a repeating condition at most once per UTC day once delivered."""
+        today = datetime.now(timezone.utc).date().isoformat()
+        if self._alert_days.get(key) == today:
+            return False
+        delivered = self._telegram(msg)
+        if delivered:
+            self._alert_days[key] = today
+        return delivered
 
     def _notify_startup(self):
         """הודעה בהפעלת הסוכן."""
@@ -1202,14 +1391,14 @@ class LiveTrader:
             equity = self.broker.get_account().get("equity", self.initial_capital)
         except Exception:
             equity = self.initial_capital
-        self._telegram(
+        delivered = self._telegram(
             f"🟢 *Agent STARTED*\n"
             f"Date: {datetime.now().strftime('%Y-%m-%d %H:%M')}\n"
             f"Tickers: {len(self.tickers)} stocks\n"
             f"Equity: ${equity:,.0f}\n"
             f"Mode: Paper Trading"
         )
-        log.info("Startup notification sent to Telegram.")
+        log.info("Startup notification delivered: %s", delivered)
 
     def _notify_shutdown(self):
         """הודעה בסגירת הסוכן."""
@@ -1219,12 +1408,13 @@ class LiveTrader:
             f"Reason: process exited (manual stop or error)\n"
             f"Restart: run `python main.py --mode live_paper --auto-approve`"
         )
-        log.info("Shutdown notification sent to Telegram.")
+        log.info("Shutdown notification processed.")
 
     def _notify_halt(self, net_worth: float, drawdown: float):
         """שולח התראה דחופה לטלגרם כשהמסחר מועצר."""
         pnl = net_worth - self.initial_capital
-        self._telegram(
+        delivered = self._alert(
+            "drawdown_halt",
             f"🚨 *TRADING HALTED*\n"
             f"\n"
             f"Drawdown reached {drawdown:.1%} — automatic halt triggered.\n"
@@ -1232,10 +1422,9 @@ class LiveTrader:
             f"💰 Net Worth: ${net_worth:,.0f}\n"
             f"📉 Loss from peak: ${pnl:,.0f} ({drawdown:.1%})\n"
             f"\n"
-            f"No orders will be placed until manually restarted.\n"
-            f"Restart: `python main.py --mode live_paper --auto-approve`"
+            f"No new buys until the drawdown recovers; protective sells stay active."
         )
-        log.info("HALT alert sent to Telegram.")
+        log.info("HALT alert delivered: %s", delivered)
 
     # ──────────────────────────────────────────────────────────────────────────
     # Regime detection helper
@@ -1249,6 +1438,11 @@ class LiveTrader:
         """
         try:
             vix_value = self._alt_fetcher.fetch_vix_raw()
+            check = getattr(self._alt_fetcher, "last_vix_check", {})
+            if vix_value is None:
+                self._alert("vix", "⚠️ VIX unavailable from every source; regime uses realised volatility.")
+            elif check.get("status") == "mismatch":
+                self._alert("vix", f"⚠️ VIX sources disagree ({check}); using the higher value {vix_value:.2f}.")
 
             spy_df = fresh_data.get("SPY")
             if spy_df is not None and not spy_df.empty and "close" in spy_df.columns:
@@ -1281,7 +1475,10 @@ class LiveTrader:
         prices: dict[str, float],
         decision_bundle=None,
     ):
-        """שולח סיכום יומי לטלגרם."""
+        """שולח סיכום יומי לטלגרם, פעם אחת ביום."""
+        today = datetime.now(timezone.utc).date().isoformat()
+        if self._alert_days.get("daily_summary") == today:
+            return
         pnl_pct = (net_worth - self.initial_capital) / self.initial_capital * 100
         pnl_abs = net_worth - self.initial_capital
         sign = "+" if pnl_abs >= 0 else ""
@@ -1308,5 +1505,7 @@ class LiveTrader:
             elif act < -0.05:
                 lines.append(f"  SELL {ticker} (signal={act:+.2f}, ${price:.2f})")
 
-        self._telegram("\n".join(lines))
-        log.info("Daily summary sent to Telegram.")
+        if self._entry_blocks:
+            lines.append(f"⏸ New buys blocked: {', '.join(self._entry_blocks)}")
+        delivered = self._alert("daily_summary", "\n".join(lines))
+        log.info("Daily summary delivered: %s", delivered)

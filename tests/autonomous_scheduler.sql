@@ -15,7 +15,8 @@ begin
   update public.control_state set state = state || '{"emergency_stop":true}'::jsonb where id = 'global';
   if public.schedule_paper_executions(true) <> 0 then raise exception 'Emergency stop ignored'; end if;
   update public.control_state set state = state || '{"emergency_stop":false,"trading_enabled":false}'::jsonb where id = 'global';
-  if public.schedule_paper_executions(true) <> 0 then raise exception 'Pause ignored'; end if;
+  if public.schedule_paper_executions(true) <> 1 then raise exception 'Paused account lost its protective cycle'; end if;
+  delete from public.execution_requests where user_id = test_user;
   update public.control_state set state = state || '{"trading_enabled":true}'::jsonb where id = 'global';
   update public.broker_connections set metadata = '{"auto_execution_enabled":false}' where id = test_broker;
   if public.schedule_paper_executions(true) <> 0 then raise exception 'Opt-out ignored'; end if;
@@ -26,7 +27,8 @@ begin
   update public.broker_connections set last_verified_status = 'verified' where id = test_broker;
   insert into public.daily_risk_state(user_id, trading_day, breached, reset_required)
     values (test_user, (now() at time zone 'America/New_York')::date, true, true);
-  if public.schedule_paper_executions(true) <> 0 then raise exception 'Risk stop ignored'; end if;
+  if public.schedule_paper_executions(true) <> 1 then raise exception 'Risk stop removed the protective cycle'; end if;
+  delete from public.execution_requests where user_id = test_user;
   delete from public.daily_risk_state where user_id = test_user;
   if public.schedule_paper_executions(true) <> 1 then raise exception 'Eligible account did not schedule'; end if;
   if public.schedule_paper_executions(true) <> 0 then raise exception 'Duplicate slot scheduled'; end if;

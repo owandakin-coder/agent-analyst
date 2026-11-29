@@ -3,7 +3,7 @@
  * Public market data + authenticated user profile/preferences + trading control plane.
  */
 
-import { isFreshOpenClock, schedulingAllowed } from "./autonomous_scheduler.ts";
+import { entriesBlockedReason, isFreshOpenClock, schedulingAllowed } from "./autonomous_scheduler.ts";
 import { summarizeFills } from "./research_evidence.ts";
 import { readStoredBrokerSecrets, replacementBrokerSecrets } from "./broker_secrets.ts";
 import { brokerOrderEventPolicy } from "./broker_order_events.ts";
@@ -1778,28 +1778,29 @@ Deno.serve(async (req: Request): Promise<Response> => {
       const brokerAllowed = connection?.enabled && connection.last_verified_status === "verified"
         && connection.id === request.broker_connection_id && connection.trading_mode === "paper"
         && String(request.broker_account_id ?? "") === String(connection.metadata?.account_number ?? "");
-      const allowed = !!control.trading_enabled && !control.emergency_stop && !!brokerAllowed;
+      // Pause and a daily-loss breach still run, for protective sells only.
+      const allowed = !control.emergency_stop && !!brokerAllowed;
       const today = new Date().toISOString().slice(0, 10);
       const dailyRiskRes = await restAdmin(`/daily_risk_state?user_id=eq.${encodeURIComponent(String(request.user_id))}&trading_day=eq.${today}&select=*`);
       const dailyRiskRows = await dailyRiskRes.json() as JsonMap[];
       const dailyRisk = dailyRiskRows[0] ?? null;
-      const dailyRiskBlocked = !!dailyRisk && !!dailyRisk.reset_required;
+      const entriesBlocked = entriesBlockedReason(control, dailyRisk);
       await appendControlEvent("execution_control_check", {
         request_id: request.id,
         worker_id: body.worker_id,
         allowed,
-        daily_risk_blocked: dailyRiskBlocked,
+        entries_blocked_reason: entriesBlocked,
         control,
       }, request.id, String(request.user_id), Number(control.command_version ?? 1));
-      if (!allowed || dailyRiskBlocked) {
+      if (!allowed) {
         await restRpc<ExecutionRequestRow[]>("transition_execution_request", {
           p_request_id: request.id,
           p_worker_id: body.worker_id,
           p_from_status: "leased",
           p_to_status: "cancelled",
-          p_error_text: dailyRiskBlocked ? "daily_loss_reset_required" : "control_plane_blocked",
+          p_error_text: "control_plane_blocked",
         });
-        return json({ error: dailyRiskBlocked ? "Daily loss reset required" : "Control plane blocked execution" }, 409);
+        return json({ error: "Control plane blocked execution" }, 409);
       }
       const transitioned = await restRpc<ExecutionRequestRow[]>("transition_execution_request", {
         p_request_id: request.id,
@@ -1813,7 +1814,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
         worker_id: body.worker_id,
         control_version: control.command_version ?? 1,
       });
-      return json({ ok: true, request: sanitizeExecutionRequest(row), control });
+      return json({ ok: true, request: sanitizeExecutionRequest(row), control, entries_blocked_reason: entriesBlocked });
     }
 
     if (path === "/worker/execution/event" && req.method === "POST") {
@@ -1849,6 +1850,17 @@ Deno.serve(async (req: Request): Promise<Response> => {
       const broker = await fetchBrokerConnection(String(request.user_id));
       if (!broker?.enabled || broker.last_verified_status !== "verified"
         || String(request.broker_account_id ?? "") !== String(broker.metadata?.account_number ?? "")) return json({error:"Broker verification changed during execution"},409);
+      // Server-side guard: only sells pass while entries are blocked.
+      const control = await loadControlState();
+      if (control.emergency_stop) return json({ error: "Emergency stop is active" }, 409);
+      if (String(body.order.side ?? "").toUpperCase() !== "SELL") {
+        const today = new Date().toISOString().slice(0, 10);
+        const riskRes = await restAdmin(`/daily_risk_state?user_id=eq.${encodeURIComponent(String(request.user_id))}&trading_day=eq.${today}&select=*`);
+        if (!riskRes.ok) throw new Error("Daily risk state unavailable");
+        const riskRows = await riskRes.json() as JsonMap[];
+        const blocked = entriesBlockedReason(control, riskRows[0] ?? null);
+        if (blocked) return json({ error: `Entries are blocked: ${blocked}` }, 409);
+      }
       const order = await upsertBrokerOrder(request, body.order);
       if (!order) return json({ error: "client_order_id is required" }, 400);
       await appendBrokerOrderEvent(String(request.user_id), request.id, order.id, "created", body.order);

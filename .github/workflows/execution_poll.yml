@@ -96,6 +96,11 @@ jobs:
           ATZMA_FAIL_CLOSED_CONTROL: "1"
           ATZMA_REQUIRE_FRESH_QUOTES: "1"
           ATZMA_JSON_LOGS: "1"
+          # Operator alerts. The secrets existed but were never passed to this
+          # step, so every alert was logged as undelivered.
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
         run: |
           # `run:` steps use `bash -e` by default, so a single failed poll
           # (401 from a bad token, a transient network blip, ...) would kill

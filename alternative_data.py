@@ -34,6 +34,44 @@ import numpy as np
 
 log = logging.getLogger("AltData")
 
+CBOE_VIX_HISTORY_URL = "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv"
+
+
+def parse_cboe_vix(text: str, keep: int = 15) -> dict:
+    """{date: close} for the last rows of Cboe's DATE,OPEN,HIGH,LOW,CLOSE file."""
+    history = {}
+    for line in text.strip().splitlines()[-keep:]:
+        parts = line.split(",")
+        try:
+            day = datetime.strptime(parts[0].strip(), "%m/%d/%Y").date()
+            close = float(parts[4])
+        except (ValueError, IndexError):
+            continue
+        if np.isfinite(close) and close > 0:
+            history[day] = close
+    return history
+
+
+def reconcile_vix(primary: dict | None, official: dict | None, tolerance: float) -> tuple[float | None, dict]:
+    """Picks the VIX to trade on from two {date: close} histories."""
+    if not primary and not official:
+        return None, {"status": "unavailable"}
+    if not primary:
+        day = max(official)
+        return official[day], {"status": "official_only", "date": str(day)}
+    day = max(primary)
+    value = primary[day]
+    common = sorted(set(primary) & set(official or {}))
+    if not common:
+        return value, {"status": "unverified", "date": str(day)}
+    compared = common[-1]
+    gap = abs(primary[compared] / official[compared] - 1.0)
+    check = {"status": "verified", "date": str(day), "compared_date": str(compared), "gap": round(gap, 4)}
+    if gap > tolerance:
+        check["status"] = "mismatch"
+        value = max(value, official[max(official)])
+    return value, check
+
 
 class AlternativeDataFetcher:
     """
@@ -43,10 +81,13 @@ class AlternativeDataFetcher:
 
     TIMEOUT = 8   # seconds per request
     VIX_CACHE_SECONDS = 900   # VIX doesn't need a network round-trip every poll cycle (60s default)
+    VIX_MAX_AGE_DAYS = 5      # a long weekend; anything older is not "latest"
+    VIX_TOLERANCE = 0.05      # same-day gap between sources that counts as agreement
 
     def __init__(self) -> None:
         self._vix_cache: float | None = None
         self._vix_cache_at: float = 0.0
+        self.last_vix_check: dict = {"status": "not_fetched"}
 
     # ──────────────────────────────────────────────────────────────────────────
     def fetch_all(self) -> dict[str, float]:
@@ -126,7 +167,12 @@ class AlternativeDataFetcher:
         value rather than the [-1,+1] normalised proxy below — e.g.
         RegimeDetector.detect(vix_value=...), which was validated to carry
         real predictive signal that the normalised/clipped version loses
-        resolution on. Returns None on failure.
+        resolution on. Returns None when no source gives a recent value.
+
+        Two sources are compared: Yahoo (primary, intraday) and Cboe's official
+        daily history (the index publisher, one close per finished day). When
+        they disagree on the same day by more than VIX_TOLERANCE the higher,
+        more cautious value is used. ``last_vix_check`` records what happened.
 
         Cached for VIX_CACHE_SECONDS: VIX doesn't meaningfully change
         between 60-second poll cycles, so refetching every cycle would just
@@ -137,18 +183,48 @@ class AlternativeDataFetcher:
         now = time.monotonic()
         if self._vix_cache is not None and (now - self._vix_cache_at) < self.VIX_CACHE_SECONDS:
             return self._vix_cache
-        try:
-            import yfinance as yf
-            vix_data = yf.download("^VIX", period="1d", progress=False, auto_adjust=True)
-            if vix_data.empty:
-                raise ValueError("Empty VIX data")
-            value = float(vix_data["Close"].iloc[-1])
-            self._vix_cache = value
-            self._vix_cache_at = now
-            return value
-        except Exception as exc:
-            log.debug(f"VIX fetch failed: {exc}")
+
+        series = {}
+        for name, loader in (("yahoo", self._vix_from_yahoo), ("cboe", self._vix_from_cboe)):
+            try:
+                history = loader()
+                today = datetime.now(timezone.utc).date()
+                if history and (today - max(history)).days <= self.VIX_MAX_AGE_DAYS:
+                    series[name] = history
+                else:
+                    log.warning("VIX from %s is empty or older than %s days", name, self.VIX_MAX_AGE_DAYS)
+            except Exception as exc:
+                log.warning("VIX fetch from %s failed: %s: %s", name, type(exc).__name__, exc)
+
+        value, check = reconcile_vix(series.get("yahoo"), series.get("cboe"), self.VIX_TOLERANCE)
+        self.last_vix_check = check
+        if value is None:
+            log.warning("VIX unavailable from every source")
             return self._vix_cache  # serve the last known-good value if we have one
+        if check["status"] != "verified":
+            log.warning("VIX %.2f not verified: %s", value, check)
+        else:
+            log.info("VIX %.2f (%s), verified against Cboe close of %s", value, check["date"], check["compared_date"])
+        self._vix_cache = value
+        self._vix_cache_at = now
+        return value
+
+    def _vix_from_yahoo(self) -> dict:
+        import yfinance as yf
+        data = yf.download("^VIX", period="10d", progress=False, auto_adjust=True)
+        if data is None or data.empty:
+            raise ValueError("Empty VIX data")
+        close = data["Close"]
+        # A single-ticker download still has a ticker column level, so "Close"
+        # is a one-column frame; float() of its last row raises on pandas 3.
+        values = np.asarray(close, dtype=float).reshape(len(data), -1)[:, 0]
+        return {stamp.date(): float(v) for stamp, v in zip(data.index, values) if np.isfinite(v) and v > 0}
+
+    def _vix_from_cboe(self) -> dict:
+        request = urllib.request.Request(CBOE_VIX_HISTORY_URL, headers={"User-Agent": "ATZMA/1.0"})
+        with urllib.request.urlopen(request, timeout=self.TIMEOUT) as response:
+            text = response.read().decode("utf-8")
+        return parse_cboe_vix(text)
 
     def fetch_vix_proxy(self) -> float:
         """

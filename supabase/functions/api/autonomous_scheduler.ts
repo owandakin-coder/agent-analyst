@@ -6,6 +6,14 @@ export function isFreshOpenClock(clock: Record<string, unknown>, now = Date.now(
     && Math.abs(now - timestamp) <= 120_000 && close > now;
 }
 
+// A pause still schedules cycles: they may only sell (see entriesBlockedReason).
 export function schedulingAllowed(control: Record<string, unknown>): boolean {
-  return control.trading_enabled === true && control.emergency_stop === false && control.mode === "paper";
+  return typeof control.trading_enabled === "boolean" && control.emergency_stop === false && control.mode === "paper";
+}
+
+// Why a cycle may not add exposure; null means buys are allowed.
+export function entriesBlockedReason(control: Record<string, unknown>, dailyRisk: Record<string, unknown> | null): string | null {
+  if (control.trading_enabled !== true) return "control_paused";
+  if (dailyRisk && dailyRisk.reset_required) return "daily_loss_reset_required";
+  return null;
 }
