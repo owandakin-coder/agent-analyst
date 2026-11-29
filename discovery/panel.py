@@ -127,6 +127,50 @@ def to_panel(adjusted: pd.DataFrame, raw: pd.DataFrame) -> dict[str, pd.DataFram
             "dollar_volume": table("dollar_volume")}
 
 
+def yahoo_bars(data: pd.DataFrame, tickers: list[str]) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """(adjusted, split-adjusted) long tables from a group_by="ticker" monthly download."""
+    adjusted, raw = [], []
+    for ticker in tickers:
+        try:
+            frame = data[ticker][["Close", "Adj Close", "Volume"]].dropna()
+        except KeyError:
+            continue
+        for stamp, row in frame.iterrows():
+            month = stamp.strftime("%Y-%m")
+            adjusted.append((ticker, month, float(row["Adj Close"]), float(row["Volume"])))
+            raw.append((ticker, month, float(row["Close"]), float(row["Volume"])))
+    columns = ["symbol", "month", "close", "volume"]
+    return (pd.DataFrame(adjusted, columns=columns).drop_duplicates(["symbol", "month"], keep="last"),
+            pd.DataFrame(raw, columns=columns).drop_duplicates(["symbol", "month"], keep="last"))
+
+
+def build_survivors(tickers: list[str], start: str = "2013-01-01", chunk: int = 200):
+    """The same panel for TODAY'S listed companies only, from Yahoo.
+
+    Survivorship biased: every company that failed is missing, so levels of
+    return are inflated. Only comparisons between methods mean something.
+    """
+    import yfinance as yf
+
+    parts_adjusted, parts_raw = [], []
+    for i in range(0, len(tickers), chunk):
+        batch = tickers[i:i + chunk]
+        data = yf.download(batch, start=start, interval="1mo", auto_adjust=False, progress=False,
+                           group_by="ticker", threads=True)
+        adjusted, raw = yahoo_bars(data, batch)
+        parts_adjusted.append(adjusted)
+        parts_raw.append(raw)
+        print(f"monthly bars {min(i + chunk, len(tickers))}/{len(tickers)}", flush=True)
+    adjusted, raw = pd.concat(parts_adjusted), pd.concat(parts_raw)
+    panel = to_panel(adjusted, raw)
+    coverage = {"source": "yahoo, currently listed companies only (SURVIVORSHIP BIASED)",
+                "requested": len(tickers), "with_bars": int(adjusted["symbol"].nunique()),
+                "inactive_with_bars": 0, "securities": int(panel["close"].shape[1]),
+                "months": int(panel["close"].shape[0]),
+                "from": str(panel["close"].index[0]), "to": str(panel["close"].index[-1])}
+    return panel, coverage
+
+
 def build() -> tuple[dict[str, pd.DataFrame], dict]:
     table = assets()
     symbols = sorted(table["symbol"])

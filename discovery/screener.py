@@ -34,6 +34,7 @@ THEMES = {
 }
 # 3663 and 3569 are broad codes; they count only together with a word match.
 WORD_REQUIRED = {3663, 3569}
+CORE_TEXT = 300      # name, industry and the opening of the description: what the company is
 
 
 def themes_for(sic: int, text: str) -> list[str]:
@@ -42,7 +43,9 @@ def themes_for(sic: int, text: str) -> list[str]:
     text = (text or "").lower()
     found = []
     for theme, (codes, words) in THEMES.items():
-        matched = bool(words and re.search(words, text))
+        # One passing mention far down a description is not the company's business.
+        hits = [m.start() for m in re.finditer(words, text)] if words else []
+        matched = bool(hits) and (len(hits) >= 2 or hits[0] < CORE_TEXT)
         by_code = sic in codes and sic not in WORD_REQUIRED
         if matched or by_code:
             found.append(theme)

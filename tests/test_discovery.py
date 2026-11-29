@@ -294,3 +294,18 @@ def test_growth_list_holds_only_growing_small_and_mid_caps():
         "revenue_growth": [0.5, 0.05, 0.4, np.nan], "quarter_growth": [0.5, 0.0, 0.1, 0.9],
         "score_growth": [0.9, 0.2, 0.6, 0.8], "score_momentum": [0.9, 0.2, 0.6, 0.8]})
     assert screener.growth_candidates(ranked)["ticker"].tolist() == ["QUARTER", "FAST"]
+
+
+def test_yahoo_monthly_bars_keep_adjusted_and_traded_prices_apart():
+    index = pd.date_range("2020-01-01", periods=2, freq="MS")
+    columns = pd.MultiIndex.from_product([["AAA"], ["Close", "Adj Close", "Volume"]])
+    data = pd.DataFrame([[10.0, 8.0, 100.0], [12.0, 11.0, 200.0]], index=index, columns=columns)
+    adjusted, raw = panel.yahoo_bars(data, ["AAA", "MISSING"])
+    assert adjusted["close"].tolist() == [8.0, 11.0] and raw["close"].tolist() == [10.0, 12.0]
+    assert raw["month"].tolist() == ["2020-01", "2020-02"]
+
+
+def test_a_single_passing_mention_is_not_a_theme():
+    filler = "A snack food company selling biscuits. " * 20
+    assert screener.themes_for(2000, filler + "It once sponsored a satellite.") == []
+    assert screener.themes_for(2000, filler + "satellite imaging and satellite services") == ["space"]

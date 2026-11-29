@@ -252,15 +252,21 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=Path("results/discovery"))
     parser.add_argument("--top", type=int, default=30)
+    parser.add_argument("--survivors", type=Path,
+                        help="universe CSV from run_scan: test today's companies from Yahoo (biased)")
     args = parser.parse_args()
 
     import yfinance as yf
 
     from discovery import panel as source
 
-    panel, coverage = source.build()
+    if args.survivors:
+        tickers = sorted(pd.read_csv(args.survivors)["ticker"].dropna().astype(str))
+        panel, coverage = source.build_survivors(tickers)
+    else:
+        panel, coverage = source.build()
     print("coverage", json.dumps(coverage), flush=True)
-    prices = yf.download(["SPY", "QQQ"], start="2015-12-01", auto_adjust=True, progress=False)["Close"]
+    prices = yf.download(["SPY", "QQQ"], start="2012-12-01", auto_adjust=True, progress=False)["Close"]
     benchmarks = prices.resample("ME").last().pct_change().dropna()
     benchmarks.index = benchmarks.index.normalize()
     result = study(panel, benchmarks, args.top)
@@ -268,7 +274,7 @@ def main() -> int:
     result["coverage"] = coverage
     result["promotion"] = promotion_decision(result)
     result["generated"] = date.today().isoformat()
-    fx = yf.download("ILS=X", start="2015-12-01", auto_adjust=False, progress=False)["Close"].squeeze()
+    fx = yf.download("ILS=X", start="2012-12-01", auto_adjust=False, progress=False)["Close"].squeeze()
     fx_return = fx.resample("ME").last().pct_change()
     fx_return.index = fx_return.index.normalize()
     complete = returns.dropna()
@@ -276,8 +282,9 @@ def main() -> int:
     active = {name: name not in ("SPY", "QQQ") for name in in_ils.columns}
     result["simulation_ils"] = {str(m): metrics.simulate_investor(in_ils, active=active, months=m) for m in (60, 120)}
     args.out.mkdir(parents=True, exist_ok=True)
-    (args.out / "panel_study.json").write_text(json.dumps(result, indent=1, default=float), encoding="utf-8")
-    returns.to_csv(args.out / "panel_strategy_monthly_returns.csv", encoding="utf-8-sig")
+    name = "survivors" if args.survivors else "panel"
+    (args.out / f"{name}_study.json").write_text(json.dumps(result, indent=1, default=float), encoding="utf-8")
+    returns.to_csv(args.out / f"{name}_strategy_monthly_returns.csv", encoding="utf-8-sig")
     print(json.dumps(result, indent=1, default=float))
     return 0
 
