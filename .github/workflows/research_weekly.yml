@@ -12,6 +12,10 @@ on:
         description: Run the full market scan
         type: boolean
         default: true
+      notify:
+        description: Send the summary to the operator channel
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -55,9 +59,9 @@ jobs:
 
       - name: Run the weekly cycle
         env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          TELEGRAM_BOT_TOKEN: ${{ github.event.inputs.notify != 'false' && secrets.TELEGRAM_BOT_TOKEN || '' }}
+          TELEGRAM_CHAT_ID: ${{ github.event.inputs.notify != 'false' && secrets.TELEGRAM_CHAT_ID || '' }}
+          DISCORD_WEBHOOK_URL: ${{ github.event.inputs.notify != 'false' && secrets.DISCORD_WEBHOOK_URL || '' }}
           SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT || 'ATZMA research client (generic)' }}
           OMP_NUM_THREADS: '2' 
         run: |
