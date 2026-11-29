@@ -353,3 +353,22 @@ def test_reconciliation_reads_the_price_of_a_real_stop_log_line():
                                       "→ now $109.29. Selling all."),
               ("2026-11-30T15:00:01", f"ORDER SUBMITTED | SELL 4 JNJ | id={order} status=x")]
     assert reconcile(events)[0]["decision_price"] == 109.29
+
+
+def test_log_download_keeps_the_reserved_api_allowance(monkeypatch):
+    from scripts import archive_logs as a
+
+    slept = []
+    monkeypatch.setattr(a, "_sleep_until", slept.append)
+    monkeypatch.setattr(a, "RESERVE", [600])
+    a._QUOTA.clear()
+    # Only the redirect carries the numbers; the storage response has none.
+    a._note_quota({"x-ratelimit-remaining": "900", "x-ratelimit-reset": "1"})
+    a._note_quota({})
+    a._keep_reserve()
+    assert slept == []
+    a._note_quota({"x-ratelimit-remaining": "599", "x-ratelimit-reset": "123"})
+    a._note_quota({})
+    a._keep_reserve()
+    a._keep_reserve()
+    assert slept == ["123"]

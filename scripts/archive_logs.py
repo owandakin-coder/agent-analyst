@@ -27,6 +27,22 @@ KEEP = re.compile(r'(\{"timestamp".*?"logger": "(?:LiveTrader|BrokerAPI|RiskMana
 FIRST_RUN_DAY = date(2026, 5, 1)
 # Requests left untouched in the hourly allowance, so other tools keep working.
 RESERVE = [100]
+# The latest allowance the API reported. A log download answers with a redirect:
+# only that first response carries the numbers, the storage server's does not.
+_QUOTA: dict = {}
+
+
+def _note_quota(headers) -> None:
+    remaining = headers.get("x-ratelimit-remaining") if headers is not None else None
+    if remaining is not None:
+        _QUOTA.update(remaining=int(remaining), reset=headers.get("x-ratelimit-reset"))
+
+
+def _keep_reserve() -> None:
+    if _QUOTA and _QUOTA["remaining"] < RESERVE[0]:
+        reset = _QUOTA.get("reset")
+        _QUOTA.clear()      # stale once the window turns over
+        _sleep_until(reset)
 
 
 def _get(url: str) -> bytes | None:
@@ -38,10 +54,10 @@ def _get(url: str) -> bytes | None:
             "User-Agent": "ATZMA-archive"})
         try:
             with _opener.open(request, timeout=60) as response:
-                remaining = int(response.headers.get("x-ratelimit-remaining") or 1000)
-                if remaining < RESERVE[0]:
-                    _sleep_until(response.headers.get("x-ratelimit-reset"))
-                return response.read()
+                _note_quota(response.headers)
+                body = response.read()
+            _keep_reserve()
+            return body
         except urllib.error.HTTPError as exc:
             if exc.code in (404, 410):
                 return None
@@ -58,6 +74,7 @@ class _NoAuthRedirect(urllib.request.HTTPRedirectHandler):
     """The log download redirects to blob storage, which must not see the token."""
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
+        _note_quota(headers)
         new = super().redirect_request(req, fp, code, msg, headers, newurl)
         if new is not None:
             new.remove_header("Authorization")
