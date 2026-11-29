@@ -359,3 +359,15 @@ def test_bad_quote_exits_are_not_counted_and_history_is_kept_apart():
     summary = stop_shadow.summarize([bad, good, old])
     assert summary["forward"]["exits"] == 2 and summary["forward"]["counted"] == 1
     assert summary["history_that_suggested_it"]["difference_usd"] == pytest.approx(41.0)
+
+
+def test_research_file_parser_reads_only_the_first_monthly_block():
+    from discovery import french_study
+    header = ",Lo,P2,P3,P4,P5,Hi"
+    text = chr(10).join([
+        "header words", "", "  Value Weight Returns -- Monthly", header,
+        "192701,  -3.32,1,2,3,4,  5.00", "192702,-99.99,1,2,3,4,6", "",
+        "  Equal Weighted -- Monthly", header, "192701,9,9,9,9,9,9"])
+    table = french_study.parse_monthly(text)
+    assert len(table) == 2 and table["Lo"].iloc[0] == pytest.approx(-0.0332)
+    assert np.isnan(table["Lo"].iloc[1]) and table["Hi"].iloc[1] == pytest.approx(0.06)
