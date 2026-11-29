@@ -65,3 +65,22 @@ jobs:
           if errors:
               raise SystemExit(1)
           PY
+
+      - name: Check out the alert sender
+        if: failure()
+        uses: actions/checkout@v4
+
+      - name: Alert the operator (first failure of an outage only)
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: |
+          previous=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/runtime_watchdog.yml/runs?status=completed&per_page=1" --jq '.workflow_runs[0].conclusion')
+          if [ "$previous" = "failure" ]; then
+            echo "Outage already reported."
+            exit 0
+          fi
+          python -c "import sys; from notifications import send_operator_alert; sys.exit(0 if send_operator_alert('ATZMA watchdog: the trading runtime check failed. Protective stops may not be running. See the Actions page of the repository.', markdown=False) else 1)"
