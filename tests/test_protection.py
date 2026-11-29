@@ -194,9 +194,9 @@ def test_alert_days_survive_a_worker_restart():
     assert other._alert_days == {"daily_summary": "2026-11-30"}
 
 
-def test_owner_pause_is_active_in_the_shipped_config():
+def test_shipped_config_buys_resumed_by_the_owner_and_backstop_stops_off():
     from config_loader import CFG
-    assert CFG.live_entries_paused is True
+    assert CFG.live_entries_paused is False
     assert CFG.live_broker_stops is False
 
 
