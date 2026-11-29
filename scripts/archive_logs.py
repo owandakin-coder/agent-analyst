@@ -25,6 +25,8 @@ REPO = os.getenv("GITHUB_REPOSITORY", "owandakin-coder/agent-analyst")
 API = f"https://api.github.com/repos/{REPO}/actions"
 KEEP = re.compile(r'(\{"timestamp".*?"logger": "(?:LiveTrader|BrokerAPI|RiskManager|AltData|Notifications)".*\})\s*$')
 FIRST_RUN_DAY = date(2026, 5, 1)
+# Requests left untouched in the hourly allowance, so other tools keep working.
+RESERVE = [100]
 
 
 def _get(url: str) -> bytes | None:
@@ -37,7 +39,7 @@ def _get(url: str) -> bytes | None:
         try:
             with _opener.open(request, timeout=60) as response:
                 remaining = int(response.headers.get("x-ratelimit-remaining") or 1000)
-                if remaining < 100:
+                if remaining < RESERVE[0]:
                     _sleep_until(response.headers.get("x-ratelimit-reset"))
                 return response.read()
         except urllib.error.HTTPError as exc:
@@ -98,6 +100,17 @@ def list_runs(since: date, until: date, trading_only: bool = False) -> list[dict
     return runs
 
 
+def market_hours_first(runs: list[dict]) -> list[dict]:
+    """Runs that can hold orders first: other workflows, then trading-hours polls."""
+    def idle(run: dict) -> bool:
+        if run["name"] not in ("Execution Queue Poller", "Autonomous Runtime Watchdog"):
+            return False
+        stamp = run["created_at"]
+        weekend = date.fromisoformat(stamp[:10]).weekday() >= 5
+        return run["name"] != "Execution Queue Poller" or weekend or not "13:00" <= stamp[11:16] <= "21:15"
+    return sorted(runs, key=lambda r: (idle(r), r["created_at"]))
+
+
 def archive(run: dict, out: Path, compact: bool) -> str:
     folder = out / re.sub(r"[^A-Za-z0-9]+", "_", run["name"] or "run").strip("_") / run["created_at"][:7]
     target = folder / f'{run["created_at"][:10]}_{run["id"]}.{"jsonl.gz" if compact else "zip"}'
@@ -134,10 +147,13 @@ def main() -> int:
     parser.add_argument("--until", type=date.fromisoformat, default=date.today())
     parser.add_argument("--compact", action="store_true", help="keep only the trading log lines, gzipped")
     parser.add_argument("--workers", type=int, default=8)
+    parser.add_argument("--reserve", type=int, default=100,
+                        help="pause when fewer API requests than this remain in the hour")
     args = parser.parse_args()
+    RESERVE[0] = args.reserve
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    runs = list_runs(args.since, args.until, trading_only=args.compact)
+    runs = market_hours_first(list_runs(args.since, args.until, trading_only=args.compact))
     index = out / f"runs_{args.since}_{args.until}.json"
     index.write_text(json.dumps(runs, indent=1), encoding="utf-8")
     print(f"{len(runs)} completed runs", flush=True)

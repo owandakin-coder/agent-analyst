@@ -18,6 +18,9 @@ from discovery import memory, performance
 from notifications import send_operator_alert
 from scripts.reconcile_fills import messages, reconcile
 
+# Daily returns of the live-faithful replay (2016-2026): what "behaving as tested" means.
+REFERENCE_RETURNS = Path(__file__).with_name("reference_returns.csv")
+
 
 def _table(frame: pd.DataFrame, last: int) -> list[str]:
     if frame.empty:
@@ -102,7 +105,8 @@ def main() -> int:
             closes = closes.to_frame(symbols[0])
         closes.index = closes.index.tz_localize(None)
         lessons = performance.trade_lessons(trades, closes)
-    decay = (performance.decay_check(equity, bench["SPY"]) if len(equity)
+    expected = pd.read_csv(REFERENCE_RETURNS)["return"] if REFERENCE_RETURNS.exists() else None
+    decay = (performance.decay_check(equity, bench["SPY"], expected) if len(equity)
              else {"status": "INSUFFICIENT_DATA", "reasons": []})
     counts: dict[str, int] = {}
     for row in reconcile(events):
