@@ -344,3 +344,12 @@ def test_reconciliation_reports_price_gaps_and_missing_records():
     assert rows["AAPL"]["status"] == "matched"
     assert rows["MSFT"]["status"] == "broker_fill_not_logged"
     assert rows["JPM"]["status"] == "logged_but_no_broker_fill"
+
+
+def test_reconciliation_reads_the_price_of_a_real_stop_log_line():
+    from scripts.reconcile_fills import reconcile
+    order = "11111111-2222-3333-4444-555555555555"
+    events = [("2026-11-30T15:00:00", "TRAILING STOP triggered: JNJ dropped 6.1% from high $116.30 "
+                                      "→ now $109.29. Selling all."),
+              ("2026-11-30T15:00:01", f"ORDER SUBMITTED | SELL 4 JNJ | id={order} status=x")]
+    assert reconcile(events)[0]["decision_price"] == 109.29

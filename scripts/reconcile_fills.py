@@ -19,8 +19,8 @@ from pathlib import Path
 LINE = re.compile(r'(\{"timestamp".*\})\s*$')
 FILL = re.compile(r"^BROKER FILL \| (\{.*\})$")
 SUBMITTED = re.compile(r"^ORDER SUBMITTED \| (BUY|SELL) (\d+) (\S+) \| id=([0-9a-f-]+)")
-SIGNAL = re.compile(r"^Action \S+ -> (BUY|SELL) (\d+) (\S+) @ \$([\d.]+)")
-STOP = re.compile(r"^TRAILING STOP triggered: (\S+) dropped .* now \$([\d.]+)")
+SIGNAL = re.compile(r"^Action \S+ -> (BUY|SELL) (\d+) (\S+) @ \$(\d+(?:\.\d+)?)")
+STOP = re.compile(r"^TRAILING STOP triggered: (\S+) dropped .* now \$(\d+(?:\.\d+)?)")
 
 
 def messages(root: Path):
