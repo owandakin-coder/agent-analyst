@@ -393,3 +393,13 @@ def test_delisted_names_that_moved_to_otc_are_kept(monkeypatch):
                             {"symbol": "FUND", "exchange": "ARCA", "name": "Fund"}]}
     monkeypatch.setattr(panel, "_get", lambda url: listing["inactive" if "status=inactive" in url else "active"])
     assert sorted(panel.assets()["symbol"]) == ["GONE", "LIVE"]
+
+
+def test_period_report_has_no_empty_first_row():
+    days = pd.bdate_range("2026-11-02", periods=4)
+    equity = pd.Series([100.0, 101.0, 99.0, 102.0], index=days)
+    bench = pd.DataFrame({"SPY": [10.0, 10.0, 10.0, 11.0]}, index=days)
+    daily = performance.period_report(equity, bench, "D")
+    assert len(daily) == 3 and daily["account"].iloc[0] == pytest.approx(0.01)
+    weekly = performance.period_report(equity, bench, "W-FRI")
+    assert len(weekly) == 1 and weekly["account"].iloc[0] == pytest.approx(0.02)

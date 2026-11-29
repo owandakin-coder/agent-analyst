@@ -36,7 +36,10 @@ def period_report(equity: pd.Series, benchmarks: pd.DataFrame, rule: str) -> pd.
     joined = pd.concat([equity.rename("account"), benchmarks], axis=1).dropna()
     if len(joined) < 2:
         return pd.DataFrame()
-    marks = pd.concat([joined.iloc[:1], joined.resample(rule).last().dropna()])
+    ends = joined.resample(rule).last().dropna()
+    if (ends.iloc[0] == joined.iloc[0]).all():   # the first period holds only the starting reading
+        ends = ends.iloc[1:]
+    marks = pd.concat([joined.iloc[:1], ends])
     return marks.pct_change().iloc[1:].dropna()
 
 
