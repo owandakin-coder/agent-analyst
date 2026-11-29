@@ -71,13 +71,23 @@ def _sleep_until(reset: str | None) -> None:
     time.sleep(min(wait, 3700))
 
 
-def list_runs(since: date, until: date) -> list[dict]:
-    """The API returns at most 1000 runs per query, so ask one day at a time."""
+def list_runs(since: date, until: date, trading_only: bool = False) -> list[dict]:
+    """The API returns at most 1000 runs per query, so ask one day at a time.
+
+    trading_only keeps the order worker's runs during US market hours, the only
+    ones that write trading lines: the full history would exceed the hourly API
+    allowance of a workflow token many times over.
+    """
     runs, day = [], since
     while day <= until:
         page = 1
+        if trading_only and day.weekday() >= 5:
+            day += timedelta(days=1)
+            continue
         while True:
-            raw = _get(f"{API}/runs?created={day}&per_page=100&page={page}&status=completed")
+            where = (f"{API}/workflows/execution_poll.yml/runs?created={day}T13:00:00Z..{day}T21:15:00Z"
+                     if trading_only else f"{API}/runs?created={day}")
+            raw = _get(f"{where}&per_page=100&page={page}&status=completed")
             batch = json.loads(raw or b"{}").get("workflow_runs", [])
             runs += [{k: r.get(k) for k in ("id", "name", "conclusion", "event", "head_sha", "created_at", "updated_at")}
                      for r in batch]
@@ -127,7 +137,7 @@ def main() -> int:
     args = parser.parse_args()
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    runs = list_runs(args.since, args.until)
+    runs = list_runs(args.since, args.until, trading_only=args.compact)
     index = out / f"runs_{args.since}_{args.until}.json"
     index.write_text(json.dumps(runs, indent=1), encoding="utf-8")
     print(f"{len(runs)} completed runs", flush=True)

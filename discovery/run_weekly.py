@@ -1,0 +1,130 @@
+"""The weekly learning cycle: scan, remember, score old predictions, report.
+
+    python -m discovery.run_weekly --memory <dir> --logs <dir> [--scan]
+
+Writes report_<date>.md into the memory directory and sends a short summary to
+the operator. It never changes weights or trading by itself.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from datetime import date
+from pathlib import Path
+
+import pandas as pd
+
+from discovery import memory, performance
+from notifications import send_operator_alert
+from scripts.reconcile_fills import messages, reconcile
+
+
+def _table(frame: pd.DataFrame, last: int) -> list[str]:
+    if frame.empty:
+        return ["אין עדיין מספיק נתונים."]
+    lines = ["| תקופה | " + " | ".join(frame.columns) + " |", "|---" * (len(frame.columns) + 1) + "|"]
+    for stamp, row in frame.tail(last).iterrows():
+        lines.append(f"| {stamp:%Y-%m-%d} | " + " | ".join(f"{v:+.2%}" for v in row) + " |")
+    return lines
+
+
+def render(when: str, daily, weekly, monthly, lessons, decay, card, proposal, reconciliation) -> str:
+    lines = [f"# דוח ביצועים ולמידה {when}", "", "חשבון Paper (כסף וירטואלי).", "",
+             "## יומי", *_table(daily, 7), "", "## שבועי", *_table(weekly, 8), "", "## חודשי", *_table(monthly, 12), "",
+             "## האם האסטרטגיה עדיין מתנהגת כצפוי?", f"מצב: **{decay['status']}**",
+             *[f"- {reason}" for reason in decay.get("reasons", [])], "",
+             "## לקחים מעסקאות (לפי מחירי הביצוע של הברוקר)", "```json",
+             json.dumps(lessons, indent=1, default=str, ensure_ascii=False), "```", "",
+             "## התאמת פקודות לביצועים", "```json", json.dumps(reconciliation, indent=1), "```", "",
+             "## איכות התחזיות", "```json", json.dumps(card, indent=1), "```", "",
+             "## הצעה לעדכון משקלים (דורשת אישור)", "```json", json.dumps(proposal, indent=1), "```"]
+    return "\n".join(lines) + "\n"
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--memory", type=Path, required=True)
+    parser.add_argument("--logs", type=Path, required=True)
+    parser.add_argument("--scan", action="store_true", help="run the full market scan first")
+    parser.add_argument("--cache", type=Path, default=Path("cache/discovery"))
+    args = parser.parse_args()
+
+    import yfinance as yf
+
+    from discovery.run_scan import build, download_prices
+
+    today = date.today().isoformat()
+    root = args.memory
+    scans = root / "scans"
+    if args.scan:
+        build(scans, args.cache)
+    rankings = sorted(scans.glob("ranking_*.csv"))
+    if rankings:
+        latest = pd.read_csv(rankings[-1])
+        stamp = rankings[-1].stem.split("_")[1]
+        spy = yf.download("SPY", start=pd.Timestamp(stamp) - pd.Timedelta(days=10),
+                          auto_adjust=True, progress=False)["Close"].squeeze()
+        memory.record(root, latest, stamp, float(spy.loc[:stamp].iloc[-1]))
+
+    predictions = memory._read(root / "predictions.jsonl")
+    missed = {}
+    if predictions:
+        tickers = sorted({p["ticker"] for p in predictions} | {"SPY"})
+        frames = download_prices(tickers, period="2y")
+        closes = pd.DataFrame({t: f["Close"] for t, f in frames.items()}).sort_index()
+        closes.index = closes.index.tz_localize(None)
+        memory.resolve(root, closes)
+    universes = sorted(scans.glob("universe_*.csv"))
+    older = [u for u in universes if (date.today() - date.fromisoformat(u.stem.split("_")[1])).days >= 28]
+    if older:
+        universe = pd.read_csv(older[-1])
+        frames = download_prices(sorted(universe["ticker"]), period="6mo")
+        closes = pd.DataFrame({t: f["Close"] for t, f in frames.items()}).sort_index()
+        closes.index = closes.index.tz_localize(None)
+        missed = memory.missed_opportunities(universe, closes, older[-1].stem.split("_")[1])
+    card = memory.scorecard(root)
+    proposal = memory.propose_weights(card)
+
+    events = list(messages(args.logs))
+    marks = performance.equity_marks(events)
+    bench = yf.download(["SPY", "QQQ"], start="2026-09-01", auto_adjust=True, progress=False)["Close"]
+    bench.index = bench.index.tz_localize(None).normalize()
+    equity = marks["equity"] if len(marks) else pd.Series(dtype=float)
+    reports = [performance.period_report(equity, bench, rule) if len(equity) else pd.DataFrame()
+               for rule in ("D", "W-FRI", "ME")]
+    fills = performance.fills_from_events(events)
+    trades = performance.round_trips(fills)
+    lessons = {"trades": 0}
+    if trades:
+        symbols = sorted({t["symbol"] for t in trades})
+        closes = yf.download(symbols, start="2026-09-01", auto_adjust=False, progress=False)["Close"]
+        if isinstance(closes, pd.Series):
+            closes = closes.to_frame(symbols[0])
+        closes.index = closes.index.tz_localize(None)
+        lessons = performance.trade_lessons(trades, closes)
+    decay = (performance.decay_check(equity, bench["SPY"]) if len(equity)
+             else {"status": "INSUFFICIENT_DATA", "reasons": []})
+    counts: dict[str, int] = {}
+    for row in reconcile(events):
+        counts[row["status"]] = counts.get(row["status"], 0) + 1
+
+    root.mkdir(parents=True, exist_ok=True)
+    report = render(today, *reports, lessons, decay, card, proposal, counts)
+    if missed:
+        report += "\n## הזדמנויות שהוחמצו\n```json\n" + json.dumps(missed, indent=1) + "\n```\n"
+    (root / f"report_{today}.md").write_text(report, encoding="utf-8")
+
+    week = reports[1]
+    summary = [f"ATZMA weekly report {today} (Paper)", f"Strategy status: {decay['status']}"]
+    if not week.empty:
+        last = week.iloc[-1]
+        summary.append("Last week: " + ", ".join(f"{name} {value:+.2%}" for name, value in last.items()))
+    summary.append(f"Predictions {card['predictions']}, resolved {card['resolved']}")
+    summary += decay.get("reasons", [])
+    print("delivered:", send_operator_alert("\n".join(summary), markdown=False))
+    print("\n".join(summary))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

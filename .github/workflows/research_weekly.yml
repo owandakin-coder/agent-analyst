@@ -1,0 +1,80 @@
+name: Weekly Research and Learning
+
+# Research only: scans the market, records predictions, scores the older ones,
+# reviews the Paper trades and checks whether the strategy still behaves as
+# tested. It places no orders and changes no trading setting.
+on:
+  schedule:
+    - cron: '47 5 * * 6'
+  workflow_dispatch:
+    inputs:
+      scan:
+        description: Run the full market scan
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: ops-archive
+  cancel-in-progress: false
+
+jobs:
+  research:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install research dependencies
+        run: pip install pandas numpy scipy scikit-learn yfinance
+
+      - name: Check out the archive branch
+        run: |
+          if git fetch --depth 1 origin ops-archive; then
+            git worktree add ../ops-archive FETCH_HEAD
+          else
+            git worktree add --detach ../ops-archive
+            cd ../ops-archive
+            git checkout --orphan ops-archive
+            git rm -rfq .
+          fi
+
+      - name: Bring the trading logs up to date
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          since=$(date -u -d "-9 days" +%F)
+          python scripts/archive_logs.py --compact --out ../ops-archive/logs --since "$since" --workers 4
+
+      - name: Run the weekly cycle
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT || 'ATZMA research client (generic)' }}
+          OMP_NUM_THREADS: '2' 
+        run: |
+          flag=""
+          if [ "${{ github.event.inputs.scan || 'true' }}" = "true" ]; then flag="--scan"; fi
+          python -m discovery.run_weekly --memory ../ops-archive/research --logs ../ops-archive/logs $flag
+
+      - name: Commit the memory and report
+        if: always()
+        working-directory: ../ops-archive
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Nothing new."
+          else
+            git commit -qm "research: weekly cycle $(date -u +%F) [skip ci]"
+            git push origin HEAD:ops-archive
+          fi

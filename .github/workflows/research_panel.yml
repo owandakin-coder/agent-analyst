@@ -1,0 +1,47 @@
+name: Stock Panel Backtest
+
+# Walk-forward test of stock-level strategies and the learning model on a panel
+# that includes companies which stopped trading. Run by hand. Read-only against
+# the broker (asset list and price history); places no orders.
+on:
+  # A change to the study itself runs it once.
+  push:
+    branches: [main]
+    paths: ['discovery/panel.py', 'discovery/panel_study.py', '.github/workflows/research_panel.yml']
+  workflow_dispatch:
+    inputs:
+      top:
+        description: Holdings per portfolio
+        default: '30'
+
+permissions:
+  contents: read
+
+jobs:
+  study:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install research dependencies
+        run: pip install pandas numpy scipy scikit-learn yfinance
+
+      - name: Run the panel study
+        env:
+          ALPACA_API_KEY: ${{ secrets.ALPACA_API_KEY }}
+          ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+          TOP: ${{ github.event.inputs.top || '30' }}
+          OMP_NUM_THREADS: '2' 
+        run: python -m discovery.panel_study --out panel_results --top "$TOP"
+
+      - name: Keep the results
+        uses: actions/upload-artifact@v4
+        with:
+          name: panel-study
+          path: panel_results/
+          retention-days: 90

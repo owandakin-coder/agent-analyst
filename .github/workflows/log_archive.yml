@@ -16,13 +16,13 @@ permissions:
   actions: read
 
 concurrency:
-  group: log-archive
+  group: ops-archive
   cancel-in-progress: false
 
 jobs:
   archive:
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
 
