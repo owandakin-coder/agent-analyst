@@ -9,17 +9,22 @@ from __future__ import annotations
 import json
 import os
 import re
+import threading
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 import pandas as pd
 
 TRADING = "https://paper-api.alpaca.markets/v2"
 DATA = "https://data.alpaca.markets/v2/stocks/bars"
-EXCHANGES = {"NYSE", "NASDAQ", "AMEX"}
+# Delisted companies are usually re-labelled "OTC", so leaving it out would drop
+# most failures; the price and volume filter removes the penny stocks.
+EXCHANGES = {"NYSE", "NASDAQ", "AMEX", "OTC"}
+REQUESTS_PER_MINUTE = 180             # the free data plan allows 200
 NOT_COMMON = re.compile(r"\b(ETF|ETN|Fund|Trust|Warrants?|Units?|Rights?|Preferred|Depositary Shares?|Notes? due|"
                         r"ProShares|Direxion|iShares|SPDR|Invesco|Acquisition Corp)\b", re.I)
 MIN_PRICE = 5.0
@@ -27,10 +32,24 @@ MIN_MONTHLY_DOLLAR_VOLUME = 100e6     # about 5 million dollars a day
 DELISTING_RETURN = -0.30              # loss assumed beyond the last traded price
 
 
+_pace_lock = threading.Lock()
+_next_slot = [0.0]
+
+
+def _pace() -> None:
+    with _pace_lock:
+        now = time.monotonic()
+        wait = max(0.0, _next_slot[0] - now)
+        _next_slot[0] = max(now, _next_slot[0]) + 60.0 / REQUESTS_PER_MINUTE
+    if wait:
+        time.sleep(wait)
+
+
 def _get(url: str) -> dict:
     headers = {"APCA-API-KEY-ID": os.environ["ALPACA_API_KEY"],
                "APCA-API-SECRET-KEY": os.environ["ALPACA_SECRET_KEY"]}
     for attempt in range(6):
+        _pace()
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=60) as response:
                 return json.load(response)
@@ -58,34 +77,43 @@ def assets() -> pd.DataFrame:
     return table.sort_values("status").drop_duplicates("symbol")
 
 
-def monthly_bars(symbols: list[str], adjustment: str, start: str = "2016-01-01", chunk: int = 200) -> pd.DataFrame:
+def _batch_bars(batch: list[str], adjustment: str, start: str) -> tuple[list[tuple], list[str]]:
+    """(rows, rejected symbols) of one batch, following every page."""
+    rows, token = [], None
+    try:
+        while True:
+            params = {"symbols": ",".join(batch), "timeframe": "1Month", "start": start,
+                      "end": (pd.Timestamp.now(tz="UTC") - pd.Timedelta(days=1)).strftime("%Y-%m-%d"),
+                      "adjustment": adjustment, "feed": "sip", "limit": 10000}
+            if token:
+                params["page_token"] = token
+            payload = _get(f"{DATA}?{urllib.parse.urlencode(params)}")
+            for symbol, bars in (payload.get("bars") or {}).items():
+                rows += [(symbol, b["t"][:7], float(b["c"]), float(b["v"])) for b in bars]
+            token = payload.get("next_page_token")
+            if not token:
+                return rows, []
+    except ValueError:          # one unknown symbol rejects the whole batch
+        if len(batch) == 1:
+            return [], list(batch)
+        half = len(batch) // 2
+        first, second = _batch_bars(batch[:half], adjustment, start), _batch_bars(batch[half:], adjustment, start)
+        return first[0] + second[0], first[1] + second[1]
+
+
+def monthly_bars(symbols: list[str], adjustment: str, start: str = "2016-01-01", chunk: int = 100,
+                 workers: int = 8) -> pd.DataFrame:
     """Rows of symbol, month, close, volume for every requested symbol that has data."""
     rows, rejected = [], []
-    queue = [symbols[i:i + chunk] for i in range(0, len(symbols), chunk)]
-    while queue:
-        batch = queue.pop()
-        token = None
-        try:
-            while True:
-                params = {"symbols": ",".join(batch), "timeframe": "1Month", "start": start,
-                          "end": (pd.Timestamp.now(tz="UTC") - pd.Timedelta(days=1)).strftime("%Y-%m-%d"),
-                          "adjustment": adjustment, "feed": "sip", "limit": 10000}
-                if token:
-                    params["page_token"] = token
-                payload = _get(f"{DATA}?{urllib.parse.urlencode(params)}")
-                for symbol, bars in (payload.get("bars") or {}).items():
-                    rows += [(symbol, b["t"][:7], float(b["c"]), float(b["v"])) for b in bars]
-                token = payload.get("next_page_token")
-                if not token:
-                    break
-        except ValueError:          # one unknown symbol rejects the whole batch
-            if len(batch) == 1:
-                rejected.append(batch[0])
-            else:
-                queue += [batch[:len(batch) // 2], batch[len(batch) // 2:]]
-        time.sleep(0.35)            # stay under 200 requests a minute
+    batches = [symbols[i:i + chunk] for i in range(0, len(symbols), chunk)]
+    with ThreadPoolExecutor(workers) as pool:
+        for n, (found, bad) in enumerate(pool.map(lambda b: _batch_bars(b, adjustment, start), batches), 1):
+            rows += found
+            rejected += bad
+            if n % 20 == 0 or n == len(batches):
+                print(f"{adjustment} bars: batch {n}/{len(batches)}, rows {len(rows)}", flush=True)
     if rejected:
-        print(f"symbols rejected by the data API: {len(rejected)}")
+        print(f"symbols rejected by the data API: {len(rejected)}", flush=True)
     return pd.DataFrame(rows, columns=["symbol", "month", "close", "volume"])
 
 

@@ -371,3 +371,25 @@ def test_research_file_parser_reads_only_the_first_monthly_block():
     table = french_study.parse_monthly(text)
     assert len(table) == 2 and table["Lo"].iloc[0] == pytest.approx(-0.0332)
     assert np.isnan(table["Lo"].iloc[1]) and table["Hi"].iloc[1] == pytest.approx(0.06)
+
+
+def test_one_bad_symbol_does_not_lose_the_rest_of_the_batch(monkeypatch):
+    from urllib.parse import parse_qs, urlparse
+
+    def fake(url):
+        symbols = parse_qs(urlparse(url).query)["symbols"][0].split(",")
+        if "BAD" in symbols:
+            raise ValueError("invalid symbol")
+        return {"bars": {s: [{"t": "2020-01-01T00:00:00Z", "c": 1.0, "v": 2.0}] for s in symbols}}
+
+    monkeypatch.setattr(panel, "_get", fake)
+    table = panel.monthly_bars(["AAA", "BAD", "CCC", "DDD"], "raw", chunk=4, workers=2)
+    assert sorted(table["symbol"]) == ["AAA", "CCC", "DDD"]
+
+
+def test_delisted_names_that_moved_to_otc_are_kept(monkeypatch):
+    listing = {"active": [{"symbol": "LIVE", "exchange": "NYSE", "name": "Live Co"}],
+               "inactive": [{"symbol": "GONE", "exchange": "OTC", "name": "Gone Co"},
+                            {"symbol": "FUND", "exchange": "ARCA", "name": "Fund"}]}
+    monkeypatch.setattr(panel, "_get", lambda url: listing["inactive" if "status=inactive" in url else "active"])
+    assert sorted(panel.assets()["symbol"]) == ["GONE", "LIVE"]
