@@ -78,7 +78,7 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
         run: |
-          previous=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/runtime_watchdog.yml/runs?status=completed&per_page=1" --jq '.workflow_runs[0].conclusion')
+          previous=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/runtime_watchdog.yml/runs?status=completed&per_page=1" --jq '.workflow_runs[0].conclusion' || true)
           if [ "$previous" = "failure" ]; then
             echo "Outage already reported."
             exit 0
