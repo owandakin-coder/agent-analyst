@@ -53,7 +53,8 @@ def long_table(panel: dict, values: dict) -> pd.DataFrame:
     table["dollar_volume"] = panel["dollar_volume"].stack().reindex(table.index)
     # Features as cross-sectional percentiles: comparable across market regimes.
     for name in FEATURES:
-        table[f"x_{name}"] = table.groupby(level="month")[name].rank(pct=True)
+        # A gap in the data (no raw bar, a missing month) counts as average.
+        table[f"x_{name}"] = table.groupby(level="month")[name].rank(pct=True).fillna(0.5)
     table["target"] = table.groupby(level="month")["forward"].rank(pct=True)
     return table
 
@@ -251,6 +252,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=Path("results/discovery"))
     parser.add_argument("--top", type=int, default=30)
+    parser.add_argument("--cache", type=Path, help="keep the downloaded panel here and reuse it the same day")
     parser.add_argument("--survivors", type=Path,
                         help="universe CSV from run_scan: test today's companies from Yahoo (biased)")
     args = parser.parse_args()
@@ -263,7 +265,14 @@ def main() -> int:
         tickers = sorted(pd.read_csv(args.survivors)["ticker"].dropna().astype(str))
         panel, coverage = source.build_survivors(tickers)
     else:
-        panel, coverage = source.build()
+        cached = args.cache / f"panel_{date.today().isoformat()}.pkl" if args.cache else None
+        if cached and cached.exists():
+            panel, coverage = pd.read_pickle(cached)
+        else:
+            panel, coverage = source.build()
+            if cached:
+                cached.parent.mkdir(parents=True, exist_ok=True)
+                pd.to_pickle((panel, coverage), cached)
     print("coverage", json.dumps(coverage), flush=True)
     prices = yf.download(["SPY", "QQQ"], start="2012-12-01", auto_adjust=True, progress=False)["Close"]
     benchmarks = prices.resample("ME").last().pct_change().dropna()

@@ -403,3 +403,14 @@ def test_period_report_has_no_empty_first_row():
     assert len(daily) == 3 and daily["account"].iloc[0] == pytest.approx(0.01)
     weekly = performance.period_report(equity, bench, "W-FRI")
     assert len(weekly) == 1 and weekly["account"].iloc[0] == pytest.approx(0.02)
+
+
+def test_study_survives_gaps_in_the_data():
+    from sklearn.linear_model import Ridge
+
+    built = _synthetic_panel()
+    built["dollar_volume"].iloc[30:45, :5] = np.nan      # price known, volume not
+    built["close"].iloc[50, 5:8] = np.nan                # a month without a bar
+    table = panel_study.long_table(built, panel_study.features(built))
+    assert not table[[f"x_{f}" for f in panel_study.FEATURES]].isna().any().any()
+    assert len(panel_study.walk_forward_predictions(table, lambda: Ridge()))
