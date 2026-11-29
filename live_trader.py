@@ -9,6 +9,7 @@ live_trader.py
 
 from __future__ import annotations
 
+import json
 import time
 import logging
 import os
@@ -43,6 +44,9 @@ if TYPE_CHECKING:
     from ensemble_agent import EnsembleAgent
 
 log = logging.getLogger("LiveTrader")
+
+# Before the first Paper order of this account; the one-time fill backfill starts here.
+FILL_HISTORY_START = "2026-01-01"
 
 
 def _fail_closed_control_enabled() -> bool:
@@ -476,6 +480,7 @@ class LiveTrader:
             emit_execution_event("execution_aborted", {"reason": "stale_quotes", "quotes": quote_info})
             log.error("Aborting execution due to stale or missing live quotes.")
             return
+        self._log_broker_fills()
         self._hydrate_entry_state_from_broker(positions, snapshot, current_prices)
         self._clamp_trailing_highs(fresh_data, current_prices)
         net_worth = float(snapshot["equity"] if snapshot.get("equity") is not None else cash + sum(
@@ -698,6 +703,32 @@ class LiveTrader:
         }
         emit_execution_event("execution_completed", {"summary": self.last_cycle_result["summary"], "broker_orders": events})
         return self.last_cycle_result
+
+    def _log_broker_fills(self) -> None:
+        """Once a day, writes the broker's own execution records to the log.
+
+        The first run records the whole history; later runs the last week. These
+        lines are the authoritative buy and sell prices (scripts/reconcile_fills.py
+        compares them with what the agent logged).
+        """
+        fetch = getattr(self.broker, "get_fill_activities", None)
+        today = datetime.now(timezone.utc).date()
+        if not callable(fetch) or self._alert_days.get("fills_logged") == today.isoformat():
+            return
+        backfilled = "fills_backfilled" in self._alert_days
+        after = (today - timedelta(days=7)).isoformat() if backfilled else FILL_HISTORY_START
+        try:
+            fills = fetch(after)
+            for fill in fills:
+                record = {key: fill.get(key) for key in (
+                    "id", "order_id", "transaction_time", "symbol", "side", "qty", "price", "type")}
+                log.info("BROKER FILL | %s", json.dumps(record, default=str, sort_keys=True))
+        except Exception as exc:
+            log.warning("Could not read broker fill history: %s", exc)
+            return
+        log.info("BROKER FILLS COMPLETE | since=%s count=%s", after, len(fills))
+        self._alert_days["fills_logged"] = today.isoformat()
+        self._alert_days["fills_backfilled"] = self._alert_days.get("fills_backfilled", today.isoformat())
 
     def _sync_broker_stops(self, positions: dict[str, float]) -> None:
         """Backstop stop orders at the broker (off unless live.broker_stops)."""

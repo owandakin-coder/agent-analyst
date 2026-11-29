@@ -302,3 +302,45 @@ def test_a_finished_sell_does_not_block_the_next_protective_sell(broker, status,
     broker._trading.get_orders.return_value = [earlier]
     retry = broker._retry_id_for_finished_sell("AAPL", 10, base)
     assert (retry == f"{base}-R1") if allowed else (retry is None)
+
+
+# ── broker fill records ─────────────────────────────────────────────────────
+
+def test_fill_history_is_logged_once_a_day_with_a_one_time_backfill(caplog):
+    trader = _plain_trader()
+    asked = []
+    trader.broker.get_fill_activities = lambda after: asked.append(after) or [
+        {"id": "1", "order_id": "o", "symbol": "AAPL", "side": "sell", "qty": "2", "price": "101.5"}]
+    with caplog.at_level("INFO"):
+        trader._log_broker_fills()
+        trader._log_broker_fills()
+        trader._alert_days["fills_logged"] = "2000-01-01"
+        trader._log_broker_fills()
+    assert asked[0] == "2026-01-01" and len(asked) == 2 and asked[1] > "2026-01-01"
+    assert sum("BROKER FILL |" in r.message for r in caplog.records) == 2
+
+
+def test_fill_pages_are_followed(broker):
+    first = [{"id": str(i)} for i in range(100)]
+    broker._trading.get.side_effect = [first, [{"id": "100"}]]
+    assert len(broker.get_fill_activities("2026-01-01")) == 101
+    assert broker._trading.get.call_args.args[1]["page_token"] == "99"
+
+
+def test_reconciliation_reports_price_gaps_and_missing_records():
+    from scripts.reconcile_fills import reconcile
+    order = "11111111-2222-3333-4444-555555555555"
+    events = [
+        ("2026-11-30T15:00:00", "Action 0.600 -> BUY 4 AAPL @ $100.00"),
+        ("2026-11-30T15:00:01", f"ORDER SUBMITTED | BUY 4 AAPL | id={order} status=x"),
+        ("2026-11-30T15:00:02", 'BROKER FILL | {"id": "a", "order_id": "%s", "qty": "1", "price": "100.5"}' % order),
+        ("2026-11-30T15:00:03", 'BROKER FILL | {"id": "b", "order_id": "%s", "qty": "3", "price": "101.5"}' % order),
+        ("2026-11-30T16:00:00", 'BROKER FILL | {"id": "c", "order_id": "zz", "symbol": "MSFT", "side": "sell", '
+                                '"qty": "1", "price": "10", "transaction_time": "2026-11-30T16:00:00"}'),
+        ("2026-11-30T17:00:00", "ORDER SUBMITTED | SELL 2 JPM | id=99999999-0000-0000-0000-000000000000 status=x"),
+    ]
+    rows = {r["ticker"]: r for r in reconcile(events)}
+    assert rows["AAPL"]["fill_price"] == 101.25 and rows["AAPL"]["slippage_bps"] == 125.0
+    assert rows["AAPL"]["status"] == "matched"
+    assert rows["MSFT"]["status"] == "broker_fill_not_logged"
+    assert rows["JPM"]["status"] == "logged_but_no_broker_fill"

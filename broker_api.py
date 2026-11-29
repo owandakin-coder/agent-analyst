@@ -850,6 +850,21 @@ class AlpacaBrokerAPI:
             frames[ticker] = frame[["Open", "High", "Low", "Close", "Volume"]]
         return frames
 
+    def get_fill_activities(self, after: str) -> list[dict]:
+        """Every execution the broker recorded since `after` (YYYY-MM-DD), oldest first."""
+        fills: list[dict] = []
+        token = None
+        while True:
+            params = {"after": after, "direction": "asc", "page_size": 100}
+            if token:
+                params["page_token"] = token
+            page = self._call_with_retry("fill_activities", self._trading.get,
+                                         "/account/activities/FILL", params) or []
+            fills.extend(page)
+            if len(page) < 100:
+                return fills
+            token = page[-1]["id"]
+
     def find_order_by_client_order_id(self, client_order_id: str):
         try:
             return self._call_with_retry(
