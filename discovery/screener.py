@@ -15,6 +15,9 @@ MIN_PRICE = 5.0
 MIN_DOLLAR_VOLUME = 5_000_000.0
 MIN_MARKET_CAP = 300_000_000.0
 FINANCIAL_SIC = range(6000, 6800)
+PINNED_VOLATILITY = 0.08      # an announced takeover freezes the price near the offer
+GROWTH_MAX_CAP = 10e9         # small and mid caps
+GROWTH_MIN_RATE = 0.20
 
 # theme -> (industry codes, words searched in the company name and business description)
 THEMES = {
@@ -34,6 +37,8 @@ WORD_REQUIRED = {3663, 3569}
 
 
 def themes_for(sic: int, text: str) -> list[str]:
+    if sic in FINANCIAL_SIC:      # a bank that lends to solar projects is a bank
+        return []
     text = (text or "").lower()
     found = []
     for theme, (codes, words) in THEMES.items():
@@ -102,6 +107,11 @@ def fundamental_features(table: pd.DataFrame) -> pd.DataFrame:
     t["return_on_assets"] = _ratio(t["net_income"], t["assets"])
     t["cash_flow_margin"] = _ratio(t["operating_cash_flow"], t["revenue"])
     t["price_to_sales"] = _ratio(cap, t["revenue"].where(t["revenue"] > 0))
+    # Banks and insurers tag "revenue" inconsistently; ratios on it mislead.
+    financial = t["sic"].isin(FINANCIAL_SIC)
+    for name in ("revenue_growth", "quarter_growth", "operating_margin", "margin_change",
+                 "cash_flow_margin", "price_to_sales"):
+        t.loc[financial, name] = np.nan
     debt = t["long_term_debt"].fillna(0.0)
     t["debt_to_assets"] = _ratio(debt, t["assets"])
     t["dilution"] = _ratio(t["shares"], t["shares_year_ago"]) - 1
@@ -152,6 +162,8 @@ def exclusion_reasons(row: dict) -> list[str]:
         reasons.append("repeated_30pct_days")
     if has("ret_1m") and row["ret_1m"] > 1.0:
         reasons.append("price_doubled_in_a_month")
+    if has("volatility") and row["volatility"] < PINNED_VOLATILITY:
+        reasons.append("price_pinned_possible_takeover")
     return reasons
 
 
@@ -184,3 +196,19 @@ def rank(table: pd.DataFrame) -> pd.DataFrame:
     t["reward_to_risk"] = t["opportunity"] / (0.5 + t["risk"])
     t["rank"] = t["reward_to_risk"].rank(ascending=False, method="first").astype(int)
     return t.sort_values("rank")
+
+
+def growth_candidates(ranked: pd.DataFrame) -> pd.DataFrame:
+    """Small and mid caps that are actually growing, ordered by growth and momentum.
+
+    A separate list because ranking by reward to risk favours quiet large names.
+    These are the more volatile ones; the risk column travels with them.
+    """
+    if ranked.empty:
+        return ranked
+    fast = ranked[["revenue_growth", "quarter_growth"]].max(axis=1) >= GROWTH_MIN_RATE
+    chosen = ranked[(ranked["market_cap"] < GROWTH_MAX_CAP) & fast].copy()
+    chosen["growth_potential"] = 0.6 * chosen["score_growth"] + 0.4 * chosen["score_momentum"]
+    chosen = chosen.sort_values("growth_potential", ascending=False)
+    chosen["growth_rank"] = range(1, len(chosen) + 1)
+    return chosen

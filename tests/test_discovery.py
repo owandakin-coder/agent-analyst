@@ -281,3 +281,16 @@ def test_decay_alarm_fires_when_results_fall_outside_the_test():
     assert performance.decay_check(broken, market, expected)["status"] == "BROKEN"
     assert performance.decay_check(healthy, market, expected)["status"] == "OK"
     assert performance.decay_check(healthy.iloc[:10], market.iloc[:10])["status"] == "INSUFFICIENT_DATA"
+
+
+def test_banks_get_no_theme_and_a_frozen_price_is_excluded():
+    assert screener.themes_for(6022, "lends to solar and robotics companies") == []
+    assert "price_pinned_possible_takeover" in screener.exclusion_reasons(_company(volatility=0.04))
+
+
+def test_growth_list_holds_only_growing_small_and_mid_caps():
+    ranked = pd.DataFrame({
+        "ticker": ["BIG", "SLOW", "FAST", "QUARTER"], "market_cap": [5e10, 1e9, 2e9, 3e9],
+        "revenue_growth": [0.5, 0.05, 0.4, np.nan], "quarter_growth": [0.5, 0.0, 0.1, 0.9],
+        "score_growth": [0.9, 0.2, 0.6, 0.8], "score_momentum": [0.9, 0.2, 0.6, 0.8]})
+    assert screener.growth_candidates(ranked)["ticker"].tolist() == ["QUARTER", "FAST"]

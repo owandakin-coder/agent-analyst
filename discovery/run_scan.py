@@ -14,7 +14,8 @@ import numpy as np
 import pandas as pd
 
 from discovery import news, sec_data
-from discovery.screener import exclusion_reasons, fundamental_features, primary_listings, rank, technicals, themes_for
+from discovery.screener import (exclusion_reasons, fundamental_features, growth_candidates, primary_listings, rank,
+                                technicals, themes_for)
 
 CHUNK = 150
 
@@ -54,20 +55,36 @@ def download_prices(tickers: list[str], period: str = "2y") -> dict[str, pd.Data
     return frames
 
 
-def descriptions(tickers: list[str]) -> dict[str, str]:
-    """Business description of the shortlist, used only for theme words."""
+def descriptions(tickers: list[str], cache: Path) -> dict[str, str]:
+    """Business descriptions, used only for theme words; kept between runs."""
     import yfinance as yf
 
-    found = {}
-    for ticker in tickers:
+    path = cache / "descriptions.json"
+    found = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    missing = [t for t in tickers if not found.get(t)]
+    for n, ticker in enumerate(missing, 1):
         try:
             found[ticker] = yf.Ticker(ticker).info.get("longBusinessSummary", "") or ""
         except Exception:
             found[ticker] = ""
+        if n % 200 == 0 or n == len(missing):
+            cache.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(found), encoding="utf-8")
+            print(f"descriptions {n}/{len(missing)}", flush=True)
     return found
 
 
-def build(out: Path, cache: Path, describe_top: int = 250, news_top: int = 60) -> dict:
+def cached_prices(tickers: list[str], cache: Path, today: date) -> dict[str, pd.DataFrame]:
+    path = cache / f"prices_{today.isoformat()}.pkl"
+    if path.exists():
+        return pd.read_pickle(path)
+    frames = download_prices(tickers)
+    cache.mkdir(parents=True, exist_ok=True)
+    pd.to_pickle(frames, path)
+    return frames
+
+
+def build(out: Path, cache: Path, news_top: int = 60) -> dict:
     today = date.today()
     out.mkdir(parents=True, exist_ok=True)
     facts = sec_data.fundamentals(today, cache)
@@ -76,7 +93,7 @@ def build(out: Path, cache: Path, describe_top: int = 250, news_top: int = 60) -
     candidates = facts[facts["assets"].fillna(0) > 50e6].index.tolist()
     listed = primary_listings(sec_data.profiles(candidates, cache))
     print(f"listed on a main exchange: {len(listed)}", flush=True)
-    prices = download_prices(sorted(listed["ticker"]))
+    prices = cached_prices(sorted(listed["ticker"]), cache, today)
     rows = []
     for record in listed.to_dict("records"):
         frame = prices.get(record["ticker"])
@@ -90,8 +107,8 @@ def build(out: Path, cache: Path, describe_top: int = 250, news_top: int = 60) -
     table["excluded"] = [";".join(exclusion_reasons(r)) for r in table.to_dict("records")]
     passed = rank(table[table["excluded"] == ""])
 
-    # Themes: industry codes for everyone, description words for the leaders.
-    by_theme_words = descriptions(passed.head(describe_top)["ticker"].tolist())
+    # Themes: industry codes for everyone, description words for those that passed.
+    by_theme_words = descriptions(passed["ticker"].tolist(), cache)
     for frame in (table, passed):
         frame["themes"] = [";".join(themes_for(r["sic"], f"{r['name']} {r['industry']} {by_theme_words.get(r['ticker'], '')}"))
                            for r in frame[["ticker", "sic", "name", "industry"]].to_dict("records")]
@@ -106,13 +123,22 @@ def build(out: Path, cache: Path, describe_top: int = 250, news_top: int = 60) -
         passed = passed.merge(old, on="ticker", how="left")
         passed["rank_change"] = passed["previous_rank"] - passed["rank"]
     passed.drop(columns=["tickers", "exchanges"]).to_csv(out / f"ranking_{stamp}.csv", index=False, encoding="utf-8-sig")
+    growth = growth_candidates(passed)
+    growth.drop(columns=["tickers", "exchanges"]).to_csv(
+        out / f"growth_small_mid_{stamp}.csv", index=False, encoding="utf-8-sig")
+    themed = passed.assign(theme=passed["themes"].str.split(";")).explode("theme")
+    themed = themed[themed["theme"] != ""].sort_values(["theme", "rank"]).groupby("theme").head(10)
+    themed[["theme", "rank", "ticker", "name", "market_cap", "ret_12_1", "revenue_growth", "operating_margin",
+            "price_to_sales", "volatility", "max_drawdown_1y", "dilution"]].to_csv(
+        out / f"themes_{stamp}.csv", index=False, encoding="utf-8-sig")
     table[["ticker", "name", "excluded", "market_cap", "dollar_volume", "themes"]].to_csv(
         out / f"universe_{stamp}.csv", index=False, encoding="utf-8-sig")
 
     reasons = pd.Series([r for text in table["excluded"] for r in text.split(";") if r])
     summary = {
         "date": stamp, "filers": int(len(facts)), "listed": int(len(listed)), "with_prices": int(len(table)),
-        "passed": int(len(passed)), "excluded_reasons": reasons.value_counts().to_dict(),
+        "passed": int(len(passed)), "growth_small_mid": int(len(growth)),
+        "excluded_reasons": reasons.value_counts().to_dict(),
         "themes_passed": pd.Series([t for text in passed["themes"] for t in text.split(";") if t])
         .value_counts().to_dict(),
         "by_size_passed": {
