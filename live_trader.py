@@ -85,6 +85,16 @@ def _entries_paused() -> bool:
     return bool(ENTRIES_PAUSED)
 
 
+def _core_weight() -> float:
+    """Share of the whole account held in the core ticker; 0 = no core."""
+    override = os.getenv("ATZMA_CORE_WEIGHT", "").strip()
+    try:
+        value = float(override) if override else float(CORE_WEIGHT)
+    except ValueError:
+        return 0.0
+    return value if 0.0 < value < 1.0 else 0.0
+
+
 # ─── קבועים (מ-config.yaml) ─────────────────────────────────────────────────
 try:
     from config_loader import CFG as _CFG
@@ -102,6 +112,9 @@ try:
     REENTRY_COOLDOWN_DAYS = _CFG.live_reentry_cooldown_days
     SIGNAL_SOURCE = _CFG.live_signal_source
     ENTRIES_PAUSED = _CFG.live_entries_paused
+    CORE_TICKER = _CFG.live_core_ticker
+    CORE_WEIGHT = _CFG.live_core_weight
+    CORE_BAND = _CFG.live_core_band
     BROKER_STOPS = _CFG.live_broker_stops
     BROKER_STOP_PCT = _CFG.live_broker_stop_pct
     RESEARCH_AGENT_COUNT = _CFG.get("research_agents", "count", default=0)
@@ -130,6 +143,9 @@ except Exception:
     SIGNAL_SOURCE = "model"
     # Without a readable config the safe choice is no new exposure.
     ENTRIES_PAUSED = True
+    CORE_TICKER = "SPY"
+    CORE_WEIGHT = 0.0
+    CORE_BAND = 0.10
     BROKER_STOPS = False
     BROKER_STOP_PCT = 0.08
     NO_MARGIN = True
@@ -247,15 +263,85 @@ class LiveTrader:
         self._alert_days: dict[str, str] = {}
         risk_state.restore(self, load_execution_state())
 
+    # ── Core holding ─────────────────────────────────────────────────────────
+    # The account is two sleeves: a core ticker bought and held at a fixed share,
+    # and the rules-based system, which manages everything else exactly as if the
+    # core money were not there. Its sizing, caps, stops and exposure reduction
+    # never see or sell the core. Account-level breakers (daily loss, drawdown
+    # halt) still measure the whole account and still block the core's buys.
+    def _core(self) -> str | None:
+        return CORE_TICKER if _core_weight() > 0 and CORE_TICKER in self.tickers else None
+
+    def _satellite(self, positions: dict[str, float]) -> dict[str, float]:
+        core = self._core()
+        return {t: q for t, q in positions.items() if t != core}
+
     def _portfolio_market_value(self, prices: dict[str, float], positions: dict[str, float]) -> float:
-        return float(sum(max(0.0, positions.get(t, 0.0)) * max(0.0, prices.get(t, 0.0)) for t in self.tickers))
+        """Market value of what the system manages; the core holding is left out."""
+        core = self._core()
+        return float(sum(max(0.0, positions.get(t, 0.0)) * max(0.0, prices.get(t, 0.0))
+                         for t in self.tickers if t != core))
+
+    def _rebalance_core(self, prices: dict[str, float], cash: float, positions: dict[str, float],
+                        equity: float, order_events: list[dict]) -> tuple[float, bool]:
+        """Buys or trims the core once it is further than the band from its target share.
+
+        Updates positions in place. Returns (cash, system_may_buy). The system may
+        not buy while the core is still under its lower band (it comes first for
+        cash, so the system never spends the core's money) or an order is unconfirmed.
+        """
+        core = self._core()
+        if core is None or equity <= 0:
+            return cash, True
+        price = prices.get(core, 0.0)
+        held = max(0.0, positions.get(core, 0.0))
+        weight = _core_weight()
+        share = held * max(0.0, price) / equity
+        funded = share >= weight - CORE_BAND
+        if price <= 0 or core in self._unreliable_tickers:
+            log.warning("Core %s: no reliable price, no core order this cycle.", core)
+            return cash, funded
+        pending, buys_blocked = self._pending_order_symbols()
+        log.info("Core %s | $%.0f = %.1f%% of the account (target %.0f%% +/- %.0f)",
+                 core, held * price, share * 100, weight * 100, CORE_BAND * 100)
+        if core in pending:
+            return cash, False
+        if share > weight + CORE_BAND:
+            side, shares = "sell", int((held * price - weight * equity) / price)
+        elif not funded:
+            if buys_blocked or self._entry_blocks:
+                return cash, False
+            budget = min(weight * equity - held * price, cash - equity * CASH_BUFFER_PCT)
+            if budget < MIN_TRADE_VALUE:
+                log.info("Core %s: only $%.0f free after the cash buffer; not buying.", core, max(0.0, budget))
+                return cash, False
+            side, shares = "buy", int(budget / price)
+        else:
+            return cash, True
+        if shares < 1:
+            return cash, funded
+        log.info("Core %s -> %s %s @ $%.2f", core, side.upper(), shares, price)
+        result = self._place_order(side, core, shares, price)
+        order_events.append({"event_type": "core_rebalance", **result})
+        filled, fill_price = confirmed_fill(result)
+        if filled > 0:
+            signed = filled if side == "buy" else -filled
+            positions[core] = max(0.0, held + signed)
+            cash -= signed * fill_price
+        settled = not requires_reconciliation(result)
+        if not settled and side == "sell":
+            self._unsettled_sell = True
+        funded = positions.get(core, held) * price / equity >= weight - CORE_BAND
+        return cash, settled and funded
 
     def _apply_signal_source(self, raw_action: np.ndarray, fresh_data: dict, positions: dict) -> np.ndarray:
         """The model's raw action, or the rules-based trend action when configured."""
         if SIGNAL_SOURCE != "trend":
             return raw_action
         from trend_signal import trend_actions
-        return trend_actions(fresh_data, self.tickers, positions, top_n=MAX_POSITIONS)
+        core = self._core()
+        usable = {t: df for t, df in fresh_data.items() if t != core}
+        return trend_actions(usable, self.tickers, self._satellite(positions), top_n=MAX_POSITIONS)
 
     def _recent_sell_tickers(self) -> set[str]:
         """Tickers the broker shows as sold inside the cooldown window.
@@ -273,7 +359,7 @@ class LiveTrader:
             return set()
 
     def _active_positions_count(self, positions: dict[str, float]) -> int:
-        return sum(1 for qty in positions.values() if qty and qty > 0)
+        return sum(1 for qty in self._satellite(positions).values() if qty and qty > 0)
 
     def _auto_deleverage_if_needed(
         self,
@@ -295,7 +381,7 @@ class LiveTrader:
 
         details = self.broker.get_position_details() if hasattr(self.broker, "get_position_details") else {}
         ranking: list[tuple[float, str, float, float]] = []
-        for ticker, held in positions.items():
+        for ticker, held in self._satellite(positions).items():
             price = prices.get(ticker, 0.0)
             if held <= 0 or price <= 0:
                 continue
@@ -597,7 +683,7 @@ class LiveTrader:
             fresh_data=fresh_data,
             raw_action=raw_action,
             regime_signal=regime_signal,
-            positions=positions,
+            positions=self._satellite(positions),
             entry_prices=self._entry_prices,
             trailing_highs=self._trailing_highs,
             current_drawdown=drawdown,
@@ -631,7 +717,7 @@ class LiveTrader:
         comparators = {}
         for name, prediction in shadow_predictions(fresh_data, obs).items():
             bundle = self._multi_agent.evaluate(tickers=self.tickers, fresh_data=fresh_data,
-                raw_action=prediction, regime_signal=regime_signal, positions=positions,
+                raw_action=prediction, regime_signal=regime_signal, positions=self._satellite(positions),
                 entry_prices=self._entry_prices, trailing_highs=self._trailing_highs, current_drawdown=drawdown)
             scaled = self.risk_manager.scale_action(bundle.final_action_vector(self.tickers), tickers=self.tickers, price_history=price_history)
             comparators[name] = positive_action_weights(self.tickers, scaled)
@@ -651,7 +737,13 @@ class LiveTrader:
         # Shadow portfolios above keep the strategy's own view; the real orders
         # lose their buy side while entries are blocked.
         orders_action = np.minimum(action, 0.0) if blocks else action
-        broker_orders = protective_events + (
+        core_events: list[dict] = []
+        cash_before_core = cash
+        cash, system_may_buy = self._rebalance_core(current_prices, cash, positions, net_worth, core_events)
+        buying_power = max(0.0, buying_power - max(0.0, cash_before_core - cash))
+        if not system_may_buy:
+            orders_action = np.minimum(orders_action, 0.0)      # exits still run
+        broker_orders = protective_events + core_events + (
             self._execute_actions(orders_action, current_prices, cash, positions, buying_power) or [])
         self._sync_broker_stops(positions)
         self.last_cycle_result = {
@@ -736,7 +828,7 @@ class LiveTrader:
         if not callable(sync):
             return
         try:
-            sync(dict(positions), BROKER_STOP_PCT if BROKER_STOPS else None)
+            sync(self._satellite(positions), BROKER_STOP_PCT if BROKER_STOPS else None)
         except Exception as exc:
             log.warning("Broker stop sync failed: %s", exc)
             self._alert("broker_stops", f"⚠️ Broker stop orders could not be updated: {exc}")
@@ -964,6 +1056,10 @@ class LiveTrader:
         action = np.asarray(action, dtype=float).flatten()
         if action.size != self.num_stocks or not np.isfinite(action).all() or (np.abs(action) > 1).any():
             raise ValueError("Invalid execution action")
+        core = self._core()
+        if core is not None:
+            action = action.copy()
+            action[self.tickers.index(core)] = 0.0
         # Do not overlap new exposure with unsettled broker instructions,
         # including orders placed by another client on the same account. A sell
         # of another ticker only reduces risk, so it is still allowed.
@@ -1161,7 +1257,7 @@ class LiveTrader:
         return symbols, waiting
 
     def _update_trailing_highs(self, positions: dict[str, float], prices: dict[str, float]) -> None:
-        for ticker, held in positions.items():
+        for ticker, held in self._satellite(positions).items():
             price = prices.get(ticker, 0.0)
             if held > 0 and price > 0 and ticker not in self._unreliable_tickers:
                 self._trailing_highs[ticker] = max(self._trailing_highs.get(ticker, price), price)
@@ -1176,7 +1272,7 @@ class LiveTrader:
         if not self._unsettled_sell:
             net_worth = cash + self._portfolio_market_value(prices, positions)
             # Deleverage needs a price for every holding to measure exposure.
-            if all(t not in self._unreliable_tickers for t, q in positions.items() if q > 0):
+            if all(t not in self._unreliable_tickers for t, q in self._satellite(positions).items() if q > 0):
                 before = len(order_events)
                 cash, positions = self._auto_deleverage_if_needed(prices, positions, cash, net_worth, order_events)
                 exited.update(str(e.get("ticker")) for e in order_events[before:] if e.get("ticker"))
@@ -1190,7 +1286,7 @@ class LiveTrader:
         Updates positions and exited_tickers in place and returns the new cash.
         One unconfirmed sell does not hold back the stops of other tickers.
         """
-        for ticker in list(positions.keys()):
+        for ticker in list(self._satellite(positions)):
             held  = positions.get(ticker, 0.0)
             price = prices.get(ticker, 0.0)
             entry = self._entry_prices.get(ticker, 0.0)
@@ -1297,10 +1393,10 @@ class LiveTrader:
         """
         position_details = snapshot.get("position_details") or {}
         for ticker in list(self._entry_prices):
-            if positions.get(ticker, 0) <= 0:
+            if positions.get(ticker, 0) <= 0 or ticker == self._core():
                 self._entry_prices.pop(ticker, None)
                 self._trailing_highs.pop(ticker, None)
-        for ticker, held in positions.items():
+        for ticker, held in self._satellite(positions).items():
             if held <= 0 or ticker in self._entry_prices:
                 continue
             avg_entry = float((position_details.get(ticker) or {}).get("avg_entry_price", 0.0) or 0.0)
@@ -1338,8 +1434,11 @@ class LiveTrader:
         position_details = snapshot.get("position_details") or {}
         unrealized_pnl = 0.0
         if isinstance(position_details, dict):
-            for details in position_details.values():
-                if isinstance(details, dict):
+            for ticker, details in position_details.items():
+                # A long-held core below its purchase price is not a trading loss
+                # of the system. Today's move of the whole account, core included,
+                # is still limited through the equity change below.
+                if ticker != self._core() and isinstance(details, dict):
                     unrealized_pnl += float(details.get("unrealized_pl", 0.0) or 0.0)
         # The old baseline (current equity minus unrealized P&L) made
         # realized_pnl identically zero. Broker prior-close equity survives
@@ -1538,5 +1637,7 @@ class LiveTrader:
 
         if self._entry_blocks:
             lines.append(f"⏸ New buys blocked: {', '.join(self._entry_blocks)}")
+        if self._core():
+            lines.append(f"🧱 Core {self._core()}: target {_core_weight():.0%} of the account")
         delivered = self._alert("daily_summary", "\n".join(lines))
         log.info("Daily summary delivered: %s", delivered)

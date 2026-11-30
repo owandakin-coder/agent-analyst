@@ -179,11 +179,14 @@ def replay(overrides: dict | None = None, approval_rule: str | None = None,
             dates.append(d)
             bundle = trader._multi_agent.evaluate(
                 tickers=tickers, fresh_data=fresh, raw_action=raw, regime_signal=signal,
-                positions=positions, entry_prices=trader._entry_prices,
+                positions=trader._satellite(positions), entry_prices=trader._entry_prices,
                 trailing_highs=trader._trailing_highs, current_drawdown=drawdown)
             action = risk.scale_action(
                 bundle.final_action_vector(tickers), tickers=tickers,
                 price_history={t: fresh[t]["close"] for t in tickers})
+            cash, system_may_buy = trader._rebalance_core(prices, cash, positions, net_worth, [])
+            if not system_may_buy:
+                action = np.minimum(action, 0.0)
             trader._execute_actions(action, prices, cash, positions, cash)
 
             nxt_prices = {t: float(full[t]["close"].loc[nxt]) for t in tickers}

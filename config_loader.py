@@ -209,6 +209,18 @@ class Config:
         return float(self.get("live", "max_single_order_notional_pct", default=0.04))
 
     @property
+    def live_core_ticker(self) -> str:
+        return str(self.get("live", "core_ticker", default="SPY"))
+
+    @property
+    def live_core_weight(self) -> float:
+        return float(self.get("live", "core_weight", default=0.0))
+
+    @property
+    def live_core_band(self) -> float:
+        return float(self.get("live", "core_band", default=0.10))
+
+    @property
     def live_no_margin(self) -> bool:
         return bool(self.get("live", "no_margin", default=True))
 

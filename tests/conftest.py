@@ -127,6 +127,8 @@ def _trading_defaults(monkeypatch):
     # config.yaml currently pauses new buys (owner request); tests of the order
     # path run unpaused and set the variable themselves to test the pause.
     monkeypatch.setenv("ATZMA_ENTRIES_PAUSED", "0")
+    # The shipped core holding is off unless a test turns it on.
+    monkeypatch.setenv("ATZMA_CORE_WEIGHT", "0")
     monkeypatch.setenv("ATZMA_FILL_WAIT_SECONDS", "0")
     monkeypatch.delenv("ATZMA_ENTRIES_BLOCKED", raising=False)
     for name in ("TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID", "DISCORD_WEBHOOK_URL"):

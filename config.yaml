@@ -112,6 +112,14 @@ live:
   # down. Wider than stop_loss_pct so the worker acts first. Off until approved.
   broker_stops: false
   broker_stop_pct: 0.08
+  # Core holding (OWNER DECISION 2026-11-30, chat, Hebrew: "you build the system, do
+  # it without asking"): hold core_weight of the whole account in core_ticker and let
+  # the system manage only the rest. The core has no trailing stop and is traded only
+  # when it drifts more than core_band from the target. Higher expected drawdown than
+  # the system alone. Paper money only. core_weight: 0 switches it off.
+  core_ticker: "SPY"
+  core_weight: 0.50
+  core_band: 0.10
   buy_threshold: 0.08
   sell_threshold: -0.05
   max_concentration: 0.12
