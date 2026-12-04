@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'index.html'), 'utf8');
+const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'index.html'), 'utf8').replace(/\r\n/g, '\n');
 const start = html.indexOf('function paintPortfolioSnapshot(');
 const source = html.slice(start, html.indexOf('\nfunction ', start + 10) > 0 ? html.indexOf('\n}\n', start) + 3 : undefined);
 
@@ -45,3 +45,4 @@ test('another user, a stale snapshot or a corrupt one paints nothing', () => {
     assert.equal(calls.length, 0);
   }
 });
+

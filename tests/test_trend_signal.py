@@ -41,6 +41,19 @@ def test_short_history_gives_no_signal():
     assert trend_actions({"X": _uptrend(150)}, ["X"], {})[0] == 0.0
 
 
+def test_invalid_recent_bars_do_not_create_or_rank_buy_signals():
+    for bad in (0, -1, np.nan, np.inf, "invalid"):
+        frame = _uptrend().astype(object)
+        frame.iloc[-127, 0] = bad
+        assert trend_actions({"X": frame}, ["X"], {})[0] == 0.0
+
+
+def test_missing_latest_bar_does_not_reuse_yesterdays_signal():
+    frame = _uptrend()
+    frame.iloc[-1, 0] = np.nan
+    assert trend_actions({"X": frame}, ["X"], {})[0] == 0.0
+
+
 def test_only_the_strongest_momentum_names_fill_the_open_slots():
     data = {f"S{k}": _uptrend(drift=0.001 + 0.0005 * k) for k in range(4)}
     a = trend_actions(data, list(data), {}, top_n=2)

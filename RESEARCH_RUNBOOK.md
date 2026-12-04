@@ -101,6 +101,7 @@ python scripts/autonomous_ops.py verify-research
 python scripts/autonomous_ops.py verify-daily-risk
 python scripts/autonomous_ops.py verify-audit
 python scripts/autonomous_ops.py audit-research
+python scripts/autonomous_ops.py performance
 ```
 
 The SQL integration checks create isolated fixtures inside a rolled-back
@@ -108,6 +109,15 @@ transaction, never decrypt broker credentials, and never submit orders. The
 browser fixture verifies populated/empty/signed-out views without using a real
 account. Research API reads require authentication; private tables/RPCs are not
 accessible to anonymous or authenticated database roles directly.
+
+`performance` reads actual Paper account marks and keeps each user/account
+separate. It reports raw equity changes and sampled drawdown, including the
+actual observation timestamps. Transfers/manual activity and unverified fees
+prevent treating this as verified strategy profit. Its SPY endpoint price
+comparison is not dividend-adjusted or matched for exposure. No annualized
+profit claim or model-release authority follows from this report.
+Decision events and cycle results record `signal_source` so trend-driven cycles
+can be distinguished from model proposals. Older records lack this field.
 
 Deploy database changes before the Edge API, then publish the worker/UI commit.
 The GitHub watchdog and the additional chat monitor check execution freshness.

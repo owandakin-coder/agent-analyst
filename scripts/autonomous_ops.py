@@ -16,7 +16,7 @@ PROJECT = "sofowpweliticltlbxrj"
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["status", "audit-research", "verify-audit", "verify-daily-risk", "verify-scanner", "deploy-db", "deploy-api", "verify-scheduler", "verify-research", "restart-worker", "train-candidate"])
+    parser.add_argument("action", choices=["status", "performance", "audit-research", "verify-audit", "verify-daily-risk", "verify-scanner", "deploy-db", "deploy-api", "verify-scheduler", "verify-research", "restart-worker", "train-candidate"])
     args = parser.parse_args()
     if args.action in {"restart-worker", "train-candidate"}:
         restart_worker("retrain.yml" if args.action == "train-candidate" else "execution_poll.yml")
@@ -45,6 +45,15 @@ def main() -> None:
         subprocess.run(["npx.cmd" if os.name == "nt" else "npx", "--yes", "supabase", "functions", "deploy", "api", "--project-ref", PROJECT, "--no-verify-jwt", "--use-api"], env=env, cwd=ROOT, check=True)
     elif args.action == "status":
         print(json.dumps(query("select public.autonomous_runtime_status() as runtime"), indent=2))
+    elif args.action == "performance":
+        import sys
+        sys.path.insert(0, str(ROOT))
+        from account_performance import summarize_marks
+        marks = query("select user_id,broker_account_id,observed_at,equity,"
+                      "payload->>'cash' as cash,payload->>'benchmark_price' as benchmark_price "
+                      "from public.paper_account_marks where payload->>'source'='paper_broker_snapshot' "
+                      "order by observed_at")
+        print(json.dumps(summarize_marks(marks), indent=2))
     elif args.action == "audit-research":
         result = query((ROOT / "scripts/research_audit.sql").read_text(encoding="utf-8"))
         print(json.dumps(result, indent=2))

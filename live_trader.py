@@ -691,6 +691,7 @@ class LiveTrader:
         action = decision_bundle.final_action_vector(self.tickers)
         log.info("Multi-agent summary: %s", decision_bundle.top_summary())
         emit_execution_event("decision_ready", {
+            "signal_source": SIGNAL_SOURCE,
             "approval_rule": APPROVAL_RULE,
             "regime": decision_bundle.regime,
             "strategy_mode": decision_bundle.strategy_mode,
@@ -747,6 +748,7 @@ class LiveTrader:
             self._execute_actions(orders_action, current_prices, cash, positions, buying_power) or [])
         self._sync_broker_stops(positions)
         self.last_cycle_result = {
+            "signal_source": SIGNAL_SOURCE,
             "timestamp": datetime.now(timezone.utc).isoformat(),
             "model_version": champion_id,
             "strategy_version": os.getenv("ATZMA_STRATEGY_VERSION", "default"),

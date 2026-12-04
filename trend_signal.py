@@ -46,8 +46,12 @@ def trend_actions(
         df = fresh_data.get(ticker)
         if df is None or "close" not in df.columns:
             continue
-        close = df["close"].dropna()
+        # Reject gaps/invalid prices instead of silently turning old bars into
+        # the latest signal, or ranking a division by zero as the best buy.
+        close = pd.to_numeric(df["close"].iloc[-(SMA_SLOW + 1):], errors="coerce")
         if len(close) < SMA_SLOW + 1:
+            continue
+        if not np.isfinite(close.to_numpy(dtype=float)).all() or (close <= 0).any():
             continue
         price = float(close.iloc[-1])
         slow = float(close.iloc[-SMA_SLOW:].mean())
