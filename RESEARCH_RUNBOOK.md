@@ -119,6 +119,13 @@ profit claim or model-release authority follows from this report.
 Decision events and cycle results record `signal_source` so trend-driven cycles
 can be distinguished from model proposals. Older records lack this field.
 
+New account marks, decision events and cycle results record `strategy_config_hash`
+for the trading/risk/cost/universe settings and effective core/pause/loss-limit
+overrides. `performance` separates contiguous config/model/signal epochs, including
+returns to an earlier configuration. Legacy marks remain unverified; no historical
+identity is invented. Epoch returns still include cashflows/manual activity and
+do not authorize model release or prove profitability.
+
 Deploy database changes before the Edge API, then publish the worker/UI commit.
 The GitHub watchdog and the additional chat monitor check execution freshness.
 Forward validation requires real elapsed market sessions and cannot be replaced

@@ -50,6 +50,18 @@ def summarize_marks(marks: list[dict]) -> dict:
                     if all(benchmark) else None,
             }
 
+        # Keep contiguous epochs: A -> B -> A must not silently pool the two A windows.
+        segments = []
+        for row in records:
+            identity = tuple(row[2].get(k) for k in ("strategy_config_hash", "model_id", "signal_source"))
+            if not segments or segments[-1][0] != identity:
+                segments.append((identity, []))
+            segments[-1][1].append(row)
+        epochs = []
+        for identity, rows in segments:
+            epochs.append({"strategy_config_hash": identity[0], "model_id": identity[1],
+                           "signal_source": identity[2], "configuration_verified": bool(identity[0]),
+                           "observations": window(rows)})
         reports.append({
             "account": len(reports) + 1,
             "all_observations": window(records),
@@ -57,6 +69,7 @@ def summarize_marks(marks: list[dict]) -> dict:
             "cashflow_adjusted": False,
             "strategy_profit_verified": False,
             "cash": latest[2].get("cash"),
+            "configuration_epochs": epochs,
         })
     return {
         "source": "paper_broker_snapshot",

@@ -10,6 +10,7 @@ live_trader.py
 from __future__ import annotations
 
 import json
+import hashlib
 import time
 import logging
 import os
@@ -574,7 +575,9 @@ class LiveTrader:
         if not np.isfinite(net_worth) or not np.isfinite(cash):
             emit_execution_event("execution_aborted", {"reason": "invalid_account_equity"})
             return
+        strategy_config_hash = self._strategy_config_hash()
         self._latest_account_sample = {"observed_at": datetime.now(timezone.utc).isoformat(),
+            "strategy_config_hash": strategy_config_hash, "signal_source": SIGNAL_SOURCE,
             "equity": net_worth, "cash": cash, "source": "paper_broker_snapshot",
             "model_id": model_registry.artifact_id(Path(MODEL_DIR)),
             "gross_exposure": max(0.0, (net_worth - cash) / net_worth) if net_worth > 0 else None,
@@ -691,6 +694,7 @@ class LiveTrader:
         action = decision_bundle.final_action_vector(self.tickers)
         log.info("Multi-agent summary: %s", decision_bundle.top_summary())
         emit_execution_event("decision_ready", {
+            "strategy_config_hash": strategy_config_hash,
             "signal_source": SIGNAL_SOURCE,
             "approval_rule": APPROVAL_RULE,
             "regime": decision_bundle.regime,
@@ -748,6 +752,7 @@ class LiveTrader:
             self._execute_actions(orders_action, current_prices, cash, positions, buying_power) or [])
         self._sync_broker_stops(positions)
         self.last_cycle_result = {
+            "strategy_config_hash": strategy_config_hash,
             "signal_source": SIGNAL_SOURCE,
             "timestamp": datetime.now(timezone.utc).isoformat(),
             "model_version": champion_id,
@@ -1467,6 +1472,20 @@ class LiveTrader:
             "unrealized_loss_limit": _daily_unrealized_loss_limit(),
         })
         return max(realized_loss, daily_equity_loss) >= _daily_realized_loss_limit() or unrealized_loss >= _daily_unrealized_loss_limit()
+
+    def _strategy_config_hash(self) -> str:
+        """Measurement provenance only; never a replacement for model release gates."""
+        settings = {name: _CFG.get(name, default={}) for name in ("live", "risk", "costs", "universe")}
+        settings["effective"] = {
+            "signal_source": SIGNAL_SOURCE, "approval_rule": APPROVAL_RULE,
+            "core_weight": _core_weight(), "entries_paused": _entries_paused(),
+            "daily_realized_loss_limit": _daily_realized_loss_limit(),
+            "daily_unrealized_loss_limit": _daily_unrealized_loss_limit(),
+            "strategy_version": os.getenv("ATZMA_STRATEGY_VERSION", "default"),
+            "tickers": list(self.tickers),
+        }
+        encoded = json.dumps(settings, sort_keys=True, separators=(",", ":"), allow_nan=False)
+        return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
 
     def _snapshot_hash(self, payload: dict) -> str:
         import hashlib

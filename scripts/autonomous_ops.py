@@ -50,7 +50,9 @@ def main() -> None:
         sys.path.insert(0, str(ROOT))
         from account_performance import summarize_marks
         marks = query("select user_id,broker_account_id,observed_at,equity,"
-                      "payload->>'cash' as cash,payload->>'benchmark_price' as benchmark_price "
+                      "payload->>'cash' as cash,payload->>'benchmark_price' as benchmark_price,"
+                      "payload->>'strategy_config_hash' as strategy_config_hash,"
+                      "payload->>'model_id' as model_id,payload->>'signal_source' as signal_source "
                       "from public.paper_account_marks where payload->>'source'='paper_broker_snapshot' "
                       "order by observed_at")
         print(json.dumps(summarize_marks(marks), indent=2))

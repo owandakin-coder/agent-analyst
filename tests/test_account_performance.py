@@ -55,3 +55,22 @@ def test_short_window_is_not_annualized_or_claimed_as_profit():
 
 def test_empty_history_remains_explicit():
     assert summarize_marks([])["accounts"] == []
+
+
+def test_configuration_changes_never_pool_disjoint_epochs():
+    rows = [dict(mark(day, value), strategy_config_hash=config, model_id="m", signal_source="trend")
+            for day, value, config in [(1, 100, "A"), (2, 110, "A"), (3, 80, "B"), (4, 90, "A")]]
+    epochs = summarize_marks(rows)["accounts"][0]["configuration_epochs"]
+    assert [e["strategy_config_hash"] for e in epochs] == ["A", "B", "A"]
+    assert [e["observations"]["equity_change"] for e in epochs] == [10, 0, 0]
+
+
+def test_legacy_marks_are_not_given_verified_configuration():
+    epochs = summarize_marks([mark(1, 100)])["accounts"][0]["configuration_epochs"]
+    assert epochs[0]["configuration_verified"] is False
+
+
+def test_model_change_starts_new_epoch_even_with_same_config():
+    rows = [dict(mark(day, value), strategy_config_hash="A", model_id=model)
+            for day, value, model in [(1, 100, "m1"), (2, 105, "m2")]]
+    assert len(summarize_marks(rows)["accounts"][0]["configuration_epochs"]) == 2
