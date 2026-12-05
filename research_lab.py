@@ -96,6 +96,8 @@ def evaluate_shadows(state: dict, data: dict, prices: dict, champion_weights: di
     timestamp = timestamp or datetime.now(timezone.utc).isoformat()
     portfolios = dict(state)
     allocations = independent_weights(data, prices)
+    from discovery.improvement import experiment_weights, VARIANTS
+    allocations.update(experiment_weights(data, prices))
     allocations["champion"] = champion_weights
     # Same maximum exposure and cost assumptions for every comparator.
     if "SPY" in prices:
@@ -105,7 +107,21 @@ def evaluate_shadows(state: dict, data: dict, prices: dict, champion_weights: di
         allocations.update(comparators)
     samples = []
     for name, weights in allocations.items():
+        week = datetime.fromisoformat(timestamp.replace("Z", "+00:00")).isocalendar()[:2]
+        previous = portfolios.get(name)
+        if name in VARIANTS and previous and previous.get("experiment_week") == list(week):
+            held = previous["quantities"]
+            if any(t not in prices for t, q in held.items() if q):
+                raise ValueError("Missing price for an existing experiment holding")
+            nav = previous["cash"] + sum(q * prices[t] for t, q in held.items() if q)
+            weights = {t: q * prices[t] / nav for t, q in held.items() if q}
         updated, sample = advance_portfolio(portfolios.get(name), weights, prices, timestamp)
+        if name in VARIANTS:
+            updated["experiment_week"] = list(week)
+            updated["experiment_started_at"] = (previous or {}).get("experiment_started_at", timestamp)
+            sample.update({"experiment_version": 1, "release_authority": False,
+                           "experiment_started_at": updated["experiment_started_at"],
+                           "rebalance": "weekly", "volatility_target": 0.08})
         portfolios[name] = updated
         samples.append({"strategy": name, **sample})
     return portfolios, samples

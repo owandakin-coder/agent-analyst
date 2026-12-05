@@ -16,7 +16,7 @@ PROJECT = "sofowpweliticltlbxrj"
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["status", "performance", "audit-research", "verify-audit", "verify-daily-risk", "verify-scanner", "deploy-db", "deploy-api", "verify-scheduler", "verify-research", "restart-worker", "train-candidate"])
+    parser.add_argument("action", choices=["status", "performance", "review-orders", "review-experiments", "audit-research", "verify-audit", "verify-daily-risk", "verify-scanner", "deploy-db", "deploy-api", "verify-scheduler", "verify-research", "restart-worker", "train-candidate"])
     args = parser.parse_args()
     if args.action in {"restart-worker", "train-candidate"}:
         restart_worker("retrain.yml" if args.action == "train-candidate" else "execution_poll.yml")
@@ -45,6 +45,24 @@ def main() -> None:
         subprocess.run(["npx.cmd" if os.name == "nt" else "npx", "--yes", "supabase", "functions", "deploy", "api", "--project-ref", PROJECT, "--no-verify-jwt", "--use-api"], env=env, cwd=ROOT, check=True)
     elif args.action == "status":
         print(json.dumps(query("select public.autonomous_runtime_status() as runtime"), indent=2))
+    elif args.action == "review-experiments":
+        import sys
+        sys.path.insert(0, str(ROOT))
+        from discovery.improvement import forward_comparison
+        rows = query("select user_id,broker_account_id,execution_request_id,strategy,observed_at,equity,payload "
+                     "from public.research_observations where strategy in "
+                     "('trend_momentum_v1','trend_lowvol_v1','spy_risk_budget_v1') order by observed_at")
+        print(json.dumps(forward_comparison(rows), indent=2, allow_nan=False))
+    elif args.action == "review-orders":
+        import sys
+        sys.path.insert(0, str(ROOT))
+        from discovery.improvement import scoped_order_report
+        rows = query("select user_id,broker_connection_id,broker_account_id,broker_order_id,"
+                     "symbol,side,status,quantity,requested_price,created_at,"
+                     "coalesce(payload->>'filled_qty',payload#>>'{payload,filled_qty}') as filled_qty,"
+                     "coalesce(payload->>'filled_avg_price',payload#>>'{payload,filled_avg_price}') as filled_avg_price "
+                     "from public.broker_orders order by created_at")
+        print(json.dumps(scoped_order_report(rows), indent=2, allow_nan=False))
     elif args.action == "performance":
         import sys
         sys.path.insert(0, str(ROOT))

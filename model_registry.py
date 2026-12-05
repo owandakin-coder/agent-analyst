@@ -253,6 +253,9 @@ def main():
         rows = evidence()
         rollback = rollback_if_degraded(MODEL_DIR, rows)
         result = rollback if rollback.get("rolled_back") else promote(MODEL_DIR, rows)
+        # Research comparisons are reporting only and cannot alter the release result.
+        from discovery.improvement import forward_comparison
+        result["research_experiments"] = forward_comparison(rows)
         print(json.dumps(result, indent=2))
 
 

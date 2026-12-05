@@ -20,6 +20,36 @@ The historical model/RiskManager gate does not replay this research panel.
 The deployment runs Paper execution. Shadow portfolios and broker results have
 different provenance and are never treated as interchangeable returns.
 
+## Bounded improvement experiments (2026-12-05)
+
+`trend_momentum_v1` and `trend_lowvol_v1` add research-only shadow portfolios:
+200/50-session trend eligibility, 126-session momentum or 60-session low-volatility
+ranking, up to five 10% name budgets, 50% total exposure ceiling and an 8% annual
+ex-ante volatility target. `spy_risk_budget_v1` is the same-risk-budget reference.
+Targets refresh weekly; intervening ticks mark held quantities. Volatility is
+an estimate, not a guaranteed realized-risk bound. All retain the existing 10 bps
+shadow turnover assumption. They never influence orders, model votes or releases.
+Their forward window begins at their first actual sample, without backfilling.
+`python scripts/autonomous_ops.py review-experiments` reuses XNYS completed-session,
+same-account/request/time/model/schema/cost pairing against the risk-budget SPY
+reference. At least 21 daily marks are needed. Even a passed research comparison
+has `qualified=false` and no execution/release authority.
+The existing daily governance artifact includes this research comparison, without
+feeding it into model promotion/rollback decisions or sending additional alerts.
+
+`python scripts/autonomous_ops.py review-orders` separates user/connection/account
+scopes and matches only explicit confirmed broker fills. It excludes unscoped
+legacy rows, discloses missing evidence/opening lots, and reports cost sensitivity
+at 0/10/20 bps. Matched-lot profit is not whole-account or whole-strategy profit.
+
+`python -m discovery.improvement_study --prices <trusted-cache> --orders <scoped-json> --out <directory>`
+screens the fixed variants at next-session opens after prior-close signals, on
+common dates, with weekly rebalancing and cost stress at 10/20/30 bps. Today's
+selected universe is survivorship-biased. Fractional simulated fills, no intraday
+stops and no full broker/voting replay make this a historical shadow screen, not
+a completed model gate. Reports remain `qualified=false`; a favorable screen
+cannot authorize more risk, bypass a pause, or qualify a challenger model.
+
 ## Evidence captured each open-market cycle
 
 - The broker's observed equity/cash and SPY quote, scoped to the broker connection.
