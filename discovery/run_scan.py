@@ -7,7 +7,7 @@ from __future__ import annotations
 import argparse
 import json
 import time
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 import numpy as np
@@ -115,6 +115,9 @@ def build(out: Path, cache: Path, news_top: int = 60) -> dict:
     headline_scores = news.headline_signals(passed.head(news_top)["ticker"].tolist())
     for key in ("headlines", "headline_tone"):
         passed[key] = passed["ticker"].map(lambda t, k=key: headline_scores.get(t, {}).get(k))
+    passed["headline_items"] = passed["ticker"].map(lambda t: json.dumps(headline_scores.get(t, {}).get("headline_items", [])))
+    passed["snapshot_available_at"] = datetime.now(timezone.utc).isoformat()
+    passed["source_provenance"] = "SEC current XBRL frames/submissions + Yahoo adjusted prices/news; current snapshot only"
 
     stamp = today.isoformat()
     previous = sorted(p for p in out.glob("ranking_*.csv") if p.stem.split("_")[1] < stamp)

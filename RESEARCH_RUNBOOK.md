@@ -263,3 +263,67 @@ node scripts/evidence_report.cjs scoped-observations.json results/strategy-quali
 Keep raw account exports in an ignored local directory. The report does not train,
 stage, promote, resume or execute anything. Never use its 20-interval progress
 counter as a replacement for the candidate's own paired completed-session gate.
+
+
+## Continuous learner v1 (2026-12-06)
+
+`discovery.learning` is a research-only prequential learner connected to the existing
+scheduled weekly research cycle. It never places orders, stages a model, changes
+production weights, resumes a pause or changes risk controls. Passing a historical
+screen does not replace the paired completed-session Paper release gate or owner
+approval for real-money deployment.
+
+The separate `research/learning_v1.jsonl` journal stores immutable forecasts,
+features, rationale, source hashes, code hash, training digest and delayed outcomes.
+Same-day ticker forecasts are idempotent. Hash chaining detects corruption, not
+malicious rewriting/authenticity. The existing archive workflow is the single writer.
+Never merge historical study journals into this forward journal.
+
+Current technical/SEC financial scores and publication-filtered headlines are fused
+with SPY trend/volatility. Missing observations stay missing. Legacy undated scans
+may only be imported as observations NOW within seven days, never backdated.
+Fundamental scores are observed snapshots, not reconstructed historical filings.
+Headlines require timezone-aware publication times and a seven-day freshness window.
+Lexical tone is a heuristic; optional TF-IDF text predictions require matured,
+timestamped text observations. This weekly learner is not a real-time market feed;
+the existing live runtime continues to own real-time inputs and broker verification.
+
+Labels measure stock excess return versus SPY after an ESTIMATED 20bps round-trip
+cost over 21 daily-price intervals, starting at the first close after issuance.
+Only completed daily bars are used; missing/nonpositive prices censor the outcome.
+No forward fill, invented delisting return or unconfirmed trade becomes a label.
+Price-row intervals here are not independent exchange-calendar certification.
+Training requires 120 matured rows across 12 distinct issuance dates, a seven-day
+calendar embargo, a rolling three-year window, and train-only preprocessing.
+Correlated symbols do not count as additional date cohorts.
+
+Fixed families: empirical baseline, regularized linear/logistic models, shallow
+histogram boosted trees, and conditional text models. Expected return and close-mark
+drawdown are research estimates. Adaptive research weights use earlier OOS Brier
+errors, retain a baseline share and shrink toward baseline under a drift warning.
+Sigmoid probability calibration and empirical 80% residual intervals use only
+previously issued OOS forecasts. They are absent when evidence is insufficient;
+interval coverage is not guaranteed. Overlapping cohorts are not independent and
+the drift heuristic is not a formal significance test. No hyperparameter search
+or automatic production optimization occurs.
+
+Weekly reports include Brier, log loss, MAE, calibration bins, missing outcomes and
+drift status. Existing trade/missed-opportunity diagnostics remain descriptive:
+legacy archive fills may include manual/unscoped activity and are NOT supervised
+strategy labels. Use `autonomous_ops.py review-orders` for scoped confirmed-fill
+FIFO diagnostics; incomplete opening cost bases remain explicitly excluded.
+
+`discovery.source_watch` checks bounded official SEC/sklearn/arXiv resources,
+records change hashes and access failures, and treats source contents as untrusted.
+It is a research change watch, not an autonomous literature reviewer; it cannot
+execute downloaded content or adopt a new strategy. New sources/methods still need
+review and forward validation.
+
+Reproduce the historical technical-only screen with:
+`python -m discovery.learning_study --cache <trusted-local-cache> --out <isolated-output>`.
+The 2026-12-06 screen produced 1,442 OOS predictions in 103 date cohorts through
+2026-10-29. Brier: baseline 0.25144, linear 0.25709, trees 0.25591 (lower is better).
+No consistent ML advantage was demonstrated. The selected current universe and
+revised adjusted prices carry survivorship/revision bias. This is not a portfolio
+backtest, full live-voting replay or completed Paper validation. Forward collection
+must mature before any qualification claim; all new reports remain qualified=false.

@@ -9,12 +9,12 @@ from __future__ import annotations
 
 import argparse
 import json
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 import pandas as pd
 
-from discovery import memory, performance, stop_shadow
+from discovery import memory, performance, stop_shadow, learning, source_watch
 from notifications import send_operator_alert
 from scripts.reconcile_fills import messages, reconcile
 
@@ -62,21 +62,29 @@ def main() -> int:
     if args.scan:
         build(scans, args.cache)
     rankings = sorted(scans.glob("ranking_*.csv"))
+    latest, scan_date = pd.DataFrame(), None
     if rankings:
         latest = pd.read_csv(rankings[-1])
         stamp = rankings[-1].stem.split("_")[1]
+        scan_date = stamp
         spy = yf.download("SPY", start=pd.Timestamp(stamp) - pd.Timedelta(days=10),
                           auto_adjust=True, progress=False)["Close"].squeeze()
         memory.record(root, latest, stamp, float(spy.loc[:stamp].iloc[-1]))
 
     predictions = memory._read(root / "predictions.jsonl")
+    learned = learning.read(root)
+    learning_report = {"state": "no_price_evidence", "qualified": False, "execution_authority": False}
     missed = {}
-    if predictions:
-        tickers = sorted({p["ticker"] for p in predictions} | {"SPY"})
+    if predictions or learned or not latest.empty:
+        tickers = sorted({p["ticker"] for p in predictions} | {p["ticker"] for p in learned if p["kind"] == "forecast"}
+                         | set(latest.head(100).get("ticker", [])) | {"SPY"})
         frames = download_prices(tickers, period="2y")
         closes = pd.DataFrame({t: f["Close"] for t, f in frames.items()}).sort_index()
         closes.index = closes.index.tz_localize(None)
         memory.resolve(root, closes)
+        now = datetime.now(timezone.utc).isoformat()
+        learning.resolve(root, closes, now)
+        learning_report = learning.record(root, learning.scan_snapshots(latest, closes, now, scan_date), now)
     universes = sorted(scans.glob("universe_*.csv"))
     older = [u for u in universes if (date.today() - date.fromisoformat(u.stem.split("_")[1])).days >= 28]
     if older:
@@ -105,6 +113,10 @@ def main() -> int:
             closes = closes.to_frame(symbols[0])
         closes.index = closes.index.tz_localize(None)
         lessons = performance.trade_lessons(trades, closes)
+    review = {"day": today, "kind": "trade_review", "scope": "legacy_log_summary_not_training_labels",
+              "lessons": lessons, "limitations": "Unscoped archive fills can include manual activity; never used as supervised strategy labels."}
+    review["id"] = "trade_review:" + learning.digest(review)
+    learning.append(root, [review])
     expected = pd.read_csv(REFERENCE_RETURNS)["return"] if REFERENCE_RETURNS.exists() else None
     decay = (performance.decay_check(equity, bench["SPY"], expected) if len(equity)
              else {"status": "INSUFFICIENT_DATA", "reasons": []})
@@ -117,6 +129,10 @@ def main() -> int:
     if shadow_rows:
         pd.DataFrame(shadow_rows).to_csv(root / "stop_shadow.csv", index=False, encoding="utf-8-sig")
     report = render(today, *reports, lessons, decay, card, proposal, counts)
+    watched = source_watch.watch(root)
+    learning_report["source_watch"] = watched
+    (root / f"learning_report_{today}.json").write_text(json.dumps(learning_report, indent=2, allow_nan=False), encoding="utf-8")
+    report += "\n## מנוע למידה רציפה — מחקר בלבד\n```json\n" + json.dumps(learning_report, indent=1, ensure_ascii=False, allow_nan=False) + "\n```\n"
     report += ("\n## מעקב צל: עצירת הפסד רחבה יותר (לא משפיע על המסחר)\n```json\n"
                + json.dumps(shadow, indent=1) + "\n```\n")
     if missed:

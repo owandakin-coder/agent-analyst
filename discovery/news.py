@@ -6,6 +6,7 @@ measure whether it predicts anything. It does not enter the ranking.
 from __future__ import annotations
 
 import re
+from datetime import datetime, timedelta, timezone
 
 POSITIVE = re.compile(r"\b(beats?|raises?|raised|record|contract|awarded|wins?|partnership|approval|approved|"
                       r"upgrades?|upgraded|surges?|growth|expands?)\b", re.I)
@@ -29,14 +30,36 @@ def _titles(items) -> list[str]:
     return titles
 
 
-def headline_signals(tickers: list[str]) -> dict[str, dict]:
+def available_items(items, asof: datetime) -> list[dict]:
+    """Only timestamped, recent headlines known by the snapshot time can be learned."""
+    rows, seen = [], set()
+    for item in items or []:
+        content = item.get("content") if isinstance(item.get("content"), dict) else item
+        title = str(content.get("title", "")).strip()[:500]
+        raw = content.get("pubDate") or content.get("providerPublishTime")
+        try:
+            published = datetime.fromtimestamp(raw, timezone.utc) if isinstance(raw, (float, int)) else datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+            if published.tzinfo is None or not asof - timedelta(days=7) <= published <= asof:
+                continue
+        except (ValueError, TypeError, OverflowError):
+            continue
+        if title and title not in seen:
+            seen.add(title)
+            rows.append({"title": title, "published_at": published.isoformat()})
+    return rows[:10]
+
+
+def headline_signals(tickers: list[str], asof: datetime | None = None) -> dict[str, dict]:
     import yfinance as yf
 
     signals = {}
+    asof = asof or datetime.now(timezone.utc)
     for ticker in tickers:
         try:
-            titles = _titles(yf.Ticker(ticker).news)
+            items = available_items(yf.Ticker(ticker).news, asof)
+            titles = [r["title"] for r in items]
         except Exception:
             continue
-        signals[ticker] = {"headlines": len(titles), "headline_tone": round(tone(titles), 3)}
+        signals[ticker] = {"headlines": len(titles), "headline_tone": round(tone(titles), 3) if titles else None,
+                           "headline_items": items, "asof": asof.isoformat(), "method": "lexical_not_validated_sentiment"}
     return signals
