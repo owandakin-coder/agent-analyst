@@ -1,0 +1,378 @@
+{
+  "version": "forecast_diagnostics_v1",
+  "asof": "2026-12-06T22:46:50.536817+00:00",
+  "resolved": 1624,
+  "censored": 0,
+  "qualified": false,
+  "execution_authority": false,
+  "policy_cells": {
+    "base_v1|p>=0.5|cost=0bps": {
+      "forecasts": 742,
+      "date_cohorts": 53,
+      "mean_net_excess": 0.004788903577830319,
+      "recent_8_cohort_mean": -0.0059123273868174776,
+      "positive_cohort_fraction": 0.5471698113207547,
+      "sufficient_for_descriptive_review": true
+    },
+    "base_v1|p>=0.5|cost=10bps": {
+      "forecasts": 742,
+      "date_cohorts": 53,
+      "mean_net_excess": 0.0037889035778303167,
+      "recent_8_cohort_mean": -0.006912327386817478,
+      "positive_cohort_fraction": 0.5471698113207547,
+      "sufficient_for_descriptive_review": true
+    },
+    "base_v1|p>=0.5|cost=20bps": {
+      "forecasts": 742,
+      "date_cohorts": 53,
+      "mean_net_excess": 0.002788903577830316,
+      "recent_8_cohort_mean": -0.00791232738681748,
+      "positive_cohort_fraction": 0.5094339622641509,
+      "sufficient_for_descriptive_review": true
+    },
+    "base_v1|p>=0.5|cost=50bps": {
+      "forecasts": 742,
+      "date_cohorts": 53,
+      "mean_net_excess": -0.00021109642216968517,
+      "recent_8_cohort_mean": -0.010912327386817479,
+      "positive_cohort_fraction": 0.4528301886792453,
+      "sufficient_for_descriptive_review": true
+    },
+    "base_v1|p>=0.5|cost=100bps": {
+      "forecasts": 742,
+      "date_cohorts": 53,
+      "mean_net_excess": -0.005211096422169684,
+      "recent_8_cohort_mean": -0.015912327386817478,
+      "positive_cohort_fraction": 0.41509433962264153,
+      "sufficient_for_descriptive_review": true
+    },
+    "base_v1|p>=0.6|cost=0bps": {
+      "forecasts": 0,
+      "date_cohorts": 0,
+      "mean_net_excess": null,
+      "recent_8_cohort_mean": null,
+      "positive_cohort_fraction": null,
+      "sufficient_for_descriptive_review": false
+    },
+    "base_v1|p>=0.6|cost=10bps": {
+      "forecasts": 0,
+      "date_cohorts": 0,
+      "mean_net_excess": null,
+      "recent_8_cohort_mean": null,
+      "positive_cohort_fraction": null,
+      "sufficient_for_descriptive_review": false
+    },
+    "base_v1|p>=0.6|cost=20bps": {
+      "forecasts": 0,
+      "date_cohorts": 0,
+      "mean_net_excess": null,
+      "recent_8_cohort_mean": null,
+      "positive_cohort_fraction": null,
+      "sufficient_for_descriptive_review": false
+    },
+    "base_v1|p>=0.6|cost=50bps": {
+      "forecasts": 0,
+      "date_cohorts": 0,
+      "mean_net_excess": null,
+      "recent_8_cohort_mean": null,
+      "positive_cohort_fraction": null,
+      "sufficient_for_descriptive_review": false
+    },
+    "base_v1|p>=0.6|cost=100bps": {
+      "forecasts": 0,
+      "date_cohorts": 0,
+      "mean_net_excess": null,
+      "recent_8_cohort_mean": null,
+      "positive_cohort_fraction": null,
+      "sufficient_for_descriptive_review": false
+    },
+    "base_v1|p>=0.7|cost=0bps": {
+      "forecasts": 0,
+      "date_cohorts": 0,
+      "mean_net_excess": null,
+      "recent_8_cohort_mean": null,
+      "positive_cohort_fraction": null,
+      "sufficient_for_descriptive_review": false
+    },
+    "base_v1|p>=0.7|cost=10bps": {
+      "forecasts": 0,
+      "date_cohorts": 0,
+      "mean_net_excess": null,
+      "recent_8_cohort_mean": null,
+      "positive_cohort_fraction": null,
+      "sufficient_for_descriptive_review": false
+    },
+    "base_v1|p>=0.7|cost=20bps": {
+      "forecasts": 0,
+      "date_cohorts": 0,
+      "mean_net_excess": null,
+      "recent_8_cohort_mean": null,
+      "positive_cohort_fraction": null,
+      "sufficient_for_descriptive_review": false
+    },
+    "base_v1|p>=0.7|cost=50bps": {
+      "forecasts": 0,
+      "date_cohorts": 0,
+      "mean_net_excess": null,
+      "recent_8_cohort_mean": null,
+      "positive_cohort_fraction": null,
+      "sufficient_for_descriptive_review": false
+    },
+    "base_v1|p>=0.7|cost=100bps": {
+      "forecasts": 0,
+      "date_cohorts": 0,
+      "mean_net_excess": null,
+      "recent_8_cohort_mean": null,
+      "positive_cohort_fraction": null,
+      "sufficient_for_descriptive_review": false
+    },
+    "linear_v1|p>=0.5|cost=0bps": {
+      "forecasts": 645,
+      "date_cohorts": 48,
+      "mean_net_excess": 0.006072785520107172,
+      "recent_8_cohort_mean": -0.003950431015148533,
+      "positive_cohort_fraction": 0.5416666666666666,
+      "sufficient_for_descriptive_review": true
+    },
+    "linear_v1|p>=0.5|cost=10bps": {
+      "forecasts": 645,
+      "date_cohorts": 48,
+      "mean_net_excess": 0.005072785520107171,
+      "recent_8_cohort_mean": -0.004950431015148535,
+      "positive_cohort_fraction": 0.5416666666666666,
+      "sufficient_for_descriptive_review": true
+    },
+    "linear_v1|p>=0.5|cost=20bps": {
+      "forecasts": 645,
+      "date_cohorts": 48,
+      "mean_net_excess": 0.00407278552010717,
+      "recent_8_cohort_mean": -0.005950431015148536,
+      "positive_cohort_fraction": 0.5208333333333334,
+      "sufficient_for_descriptive_review": true
+    },
+    "linear_v1|p>=0.5|cost=50bps": {
+      "forecasts": 645,
+      "date_cohorts": 48,
+      "mean_net_excess": 0.0010727855201071686,
+      "recent_8_cohort_mean": -0.008950431015148535,
+      "positive_cohort_fraction": 0.4791666666666667,
+      "sufficient_for_descriptive_review": true
+    },
+    "linear_v1|p>=0.5|cost=100bps": {
+      "forecasts": 645,
+      "date_cohorts": 48,
+      "mean_net_excess": -0.003927214479892831,
+      "recent_8_cohort_mean": -0.013950431015148534,
+      "positive_cohort_fraction": 0.4583333333333333,
+      "sufficient_for_descriptive_review": true
+    },
+    "linear_v1|p>=0.6|cost=0bps": {
+      "forecasts": 29,
+      "date_cohorts": 6,
+      "mean_net_excess": -0.03734075831966082,
+      "recent_8_cohort_mean": -0.03734075831966082,
+      "positive_cohort_fraction": 0.16666666666666666,
+      "sufficient_for_descriptive_review": false
+    },
+    "linear_v1|p>=0.6|cost=10bps": {
+      "forecasts": 29,
+      "date_cohorts": 6,
+      "mean_net_excess": -0.03834075831966082,
+      "recent_8_cohort_mean": -0.03834075831966082,
+      "positive_cohort_fraction": 0.16666666666666666,
+      "sufficient_for_descriptive_review": false
+    },
+    "linear_v1|p>=0.6|cost=20bps": {
+      "forecasts": 29,
+      "date_cohorts": 6,
+      "mean_net_excess": -0.03934075831966082,
+      "recent_8_cohort_mean": -0.03934075831966082,
+      "positive_cohort_fraction": 0.16666666666666666,
+      "sufficient_for_descriptive_review": false
+    },
+    "linear_v1|p>=0.6|cost=50bps": {
+      "forecasts": 29,
+      "date_cohorts": 6,
+      "mean_net_excess": -0.04234075831966083,
+      "recent_8_cohort_mean": -0.04234075831966083,
+      "positive_cohort_fraction": 0.16666666666666666,
+      "sufficient_for_descriptive_review": false
+    },
+    "linear_v1|p>=0.6|cost=100bps": {
+      "forecasts": 29,
+      "date_cohorts": 6,
+      "mean_net_excess": -0.04734075831966083,
+      "recent_8_cohort_mean": -0.04734075831966083,
+      "positive_cohort_fraction": 0.16666666666666666,
+      "sufficient_for_descriptive_review": false
+    },
+    "linear_v1|p>=0.7|cost=0bps": {
+      "forecasts": 5,
+      "date_cohorts": 3,
+      "mean_net_excess": -0.05084801971025223,
+      "recent_8_cohort_mean": -0.05084801971025223,
+      "positive_cohort_fraction": 0.3333333333333333,
+      "sufficient_for_descriptive_review": false
+    },
+    "linear_v1|p>=0.7|cost=10bps": {
+      "forecasts": 5,
+      "date_cohorts": 3,
+      "mean_net_excess": -0.051848019710252234,
+      "recent_8_cohort_mean": -0.051848019710252234,
+      "positive_cohort_fraction": 0.3333333333333333,
+      "sufficient_for_descriptive_review": false
+    },
+    "linear_v1|p>=0.7|cost=20bps": {
+      "forecasts": 5,
+      "date_cohorts": 3,
+      "mean_net_excess": -0.052848019710252235,
+      "recent_8_cohort_mean": -0.052848019710252235,
+      "positive_cohort_fraction": 0.3333333333333333,
+      "sufficient_for_descriptive_review": false
+    },
+    "linear_v1|p>=0.7|cost=50bps": {
+      "forecasts": 5,
+      "date_cohorts": 3,
+      "mean_net_excess": -0.05584801971025224,
+      "recent_8_cohort_mean": -0.05584801971025224,
+      "positive_cohort_fraction": 0.3333333333333333,
+      "sufficient_for_descriptive_review": false
+    },
+    "linear_v1|p>=0.7|cost=100bps": {
+      "forecasts": 5,
+      "date_cohorts": 3,
+      "mean_net_excess": -0.06084801971025224,
+      "recent_8_cohort_mean": -0.06084801971025224,
+      "positive_cohort_fraction": 0.0,
+      "sufficient_for_descriptive_review": false
+    },
+    "trees_v1|p>=0.5|cost=0bps": {
+      "forecasts": 634,
+      "date_cohorts": 56,
+      "mean_net_excess": 0.009274596390190645,
+      "recent_8_cohort_mean": 0.03036540118549965,
+      "positive_cohort_fraction": 0.5892857142857143,
+      "sufficient_for_descriptive_review": true
+    },
+    "trees_v1|p>=0.5|cost=10bps": {
+      "forecasts": 634,
+      "date_cohorts": 56,
+      "mean_net_excess": 0.008274596390190646,
+      "recent_8_cohort_mean": 0.029365401185499646,
+      "positive_cohort_fraction": 0.5892857142857143,
+      "sufficient_for_descriptive_review": true
+    },
+    "trees_v1|p>=0.5|cost=20bps": {
+      "forecasts": 634,
+      "date_cohorts": 56,
+      "mean_net_excess": 0.007274596390190645,
+      "recent_8_cohort_mean": 0.028365401185499645,
+      "positive_cohort_fraction": 0.5535714285714286,
+      "sufficient_for_descriptive_review": true
+    },
+    "trees_v1|p>=0.5|cost=50bps": {
+      "forecasts": 634,
+      "date_cohorts": 56,
+      "mean_net_excess": 0.004274596390190644,
+      "recent_8_cohort_mean": 0.02536540118549965,
+      "positive_cohort_fraction": 0.48214285714285715,
+      "sufficient_for_descriptive_review": true
+    },
+    "trees_v1|p>=0.5|cost=100bps": {
+      "forecasts": 634,
+      "date_cohorts": 56,
+      "mean_net_excess": -0.0007254036098093555,
+      "recent_8_cohort_mean": 0.02036540118549965,
+      "positive_cohort_fraction": 0.44642857142857145,
+      "sufficient_for_descriptive_review": true
+    },
+    "trees_v1|p>=0.6|cost=0bps": {
+      "forecasts": 66,
+      "date_cohorts": 12,
+      "mean_net_excess": 0.0009167540679604664,
+      "recent_8_cohort_mean": -0.012231498766024453,
+      "positive_cohort_fraction": 0.4166666666666667,
+      "sufficient_for_descriptive_review": false
+    },
+    "trees_v1|p>=0.6|cost=10bps": {
+      "forecasts": 66,
+      "date_cohorts": 12,
+      "mean_net_excess": -8.32459320395344e-05,
+      "recent_8_cohort_mean": -0.013231498766024453,
+      "positive_cohort_fraction": 0.4166666666666667,
+      "sufficient_for_descriptive_review": false
+    },
+    "trees_v1|p>=0.6|cost=20bps": {
+      "forecasts": 66,
+      "date_cohorts": 12,
+      "mean_net_excess": -0.0010832459320395354,
+      "recent_8_cohort_mean": -0.014231498766024454,
+      "positive_cohort_fraction": 0.4166666666666667,
+      "sufficient_for_descriptive_review": false
+    },
+    "trees_v1|p>=0.6|cost=50bps": {
+      "forecasts": 66,
+      "date_cohorts": 12,
+      "mean_net_excess": -0.004083245932039536,
+      "recent_8_cohort_mean": -0.017231498766024454,
+      "positive_cohort_fraction": 0.4166666666666667,
+      "sufficient_for_descriptive_review": false
+    },
+    "trees_v1|p>=0.6|cost=100bps": {
+      "forecasts": 66,
+      "date_cohorts": 12,
+      "mean_net_excess": -0.009083245932039538,
+      "recent_8_cohort_mean": -0.022231498766024455,
+      "positive_cohort_fraction": 0.3333333333333333,
+      "sufficient_for_descriptive_review": false
+    },
+    "trees_v1|p>=0.7|cost=0bps": {
+      "forecasts": 33,
+      "date_cohorts": 8,
+      "mean_net_excess": -0.022203205822181275,
+      "recent_8_cohort_mean": -0.022203205822181275,
+      "positive_cohort_fraction": 0.25,
+      "sufficient_for_descriptive_review": false
+    },
+    "trees_v1|p>=0.7|cost=10bps": {
+      "forecasts": 33,
+      "date_cohorts": 8,
+      "mean_net_excess": -0.023203205822181276,
+      "recent_8_cohort_mean": -0.023203205822181276,
+      "positive_cohort_fraction": 0.25,
+      "sufficient_for_descriptive_review": false
+    },
+    "trees_v1|p>=0.7|cost=20bps": {
+      "forecasts": 33,
+      "date_cohorts": 8,
+      "mean_net_excess": -0.024203205822181276,
+      "recent_8_cohort_mean": -0.024203205822181276,
+      "positive_cohort_fraction": 0.25,
+      "sufficient_for_descriptive_review": false
+    },
+    "trees_v1|p>=0.7|cost=50bps": {
+      "forecasts": 33,
+      "date_cohorts": 8,
+      "mean_net_excess": -0.02720320582218128,
+      "recent_8_cohort_mean": -0.02720320582218128,
+      "positive_cohort_fraction": 0.25,
+      "sufficient_for_descriptive_review": false
+    },
+    "trees_v1|p>=0.7|cost=100bps": {
+      "forecasts": 33,
+      "date_cohorts": 8,
+      "mean_net_excess": -0.03220320582218128,
+      "recent_8_cohort_mean": -0.03220320582218128,
+      "positive_cohort_fraction": 0.125,
+      "sufficient_for_descriptive_review": false
+    }
+  },
+  "scope": "posthoc_sensitivity_of_frozen_predictions",
+  "limitations": [
+    "No strategy selection, compounding, sizing or portfolio/Paper return is inferred.",
+    "Overlapping 21-session labels and correlated symbols are not independent evidence.",
+    "Costs are round-trip scenario assumptions, not broker-measured spread/fees.",
+    "Threshold comparisons are exploratory; selecting a winner needs new untouched forward data."
+  ],
+  "tested_policy_cells": 45
+}

@@ -1,0 +1,17 @@
+{
+  "version": "forecast_diagnostics_v1",
+  "asof": "2026-12-06T22:46:50.536817+00:00",
+  "resolved": 0,
+  "censored": 0,
+  "qualified": false,
+  "execution_authority": false,
+  "policy_cells": {},
+  "scope": "posthoc_sensitivity_of_frozen_predictions",
+  "limitations": [
+    "No strategy selection, compounding, sizing or portfolio/Paper return is inferred.",
+    "Overlapping 21-session labels and correlated symbols are not independent evidence.",
+    "Costs are round-trip scenario assumptions, not broker-measured spread/fees.",
+    "Threshold comparisons are exploratory; selecting a winner needs new untouched forward data."
+  ],
+  "tested_policy_cells": 0
+}

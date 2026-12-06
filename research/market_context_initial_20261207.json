@@ -1,0 +1,932 @@
+{
+  "version": "market_context_v1",
+  "asof": "2026-12-06T22:46:50.536817+00:00",
+  "qualified": false,
+  "execution_authority": false,
+  "features": {
+    "AAPL": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.12007257265794824,
+      "volatility_ratio_20_126": 0.6906954338525875,
+      "beta_126": 0.37102377329274283,
+      "residual_momentum_63": 0.10118115354504194,
+      "dollar_volume_median_20": 13887317056.095886,
+      "relative_volume_20_126": 0.8675277016970574
+    },
+    "ACGL": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.14585297500466318,
+      "volatility_ratio_20_126": 0.9204678978834604,
+      "beta_126": -0.2974543846823244,
+      "residual_momentum_63": 0.05844112530541479,
+      "dollar_volume_median_20": 172485843.41201782,
+      "relative_volume_20_126": 0.7039359930471091
+    },
+    "ACT": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.1979291520069654,
+      "volatility_ratio_20_126": 0.8844411985323679,
+      "beta_126": -0.06159506426396531,
+      "residual_momentum_63": -0.09458379563148019,
+      "dollar_volume_median_20": 16220269.559669495,
+      "relative_volume_20_126": 0.9107042084284585
+    },
+    "AEE": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.09811832142974838,
+      "volatility_ratio_20_126": 0.7281849630449565,
+      "beta_126": -0.03604303494531161,
+      "residual_momentum_63": 0.07416391281090863,
+      "dollar_volume_median_20": 207136854.65011597,
+      "relative_volume_20_126": 1.1110001368237596
+    },
+    "AEP": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.11085719673192138,
+      "volatility_ratio_20_126": 0.8814668371967027,
+      "beta_126": 0.08554217208508653,
+      "residual_momentum_63": 0.054015631463237554,
+      "dollar_volume_median_20": 435533449.9862671,
+      "relative_volume_20_126": 0.8298006308589108
+    },
+    "AER": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.12953534967136382,
+      "volatility_ratio_20_126": 1.0364161568559833,
+      "beta_126": 0.678900799568644,
+      "residual_momentum_63": 0.25563865324439267,
+      "dollar_volume_median_20": 196302124.94812012,
+      "relative_volume_20_126": 1.0710905710520642
+    },
+    "AFG": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.09753379505655808,
+      "volatility_ratio_20_126": 1.0259662923001227,
+      "beta_126": -0.16969716950279862,
+      "residual_momentum_63": 0.1119106435501485,
+      "dollar_volume_median_20": 75709961.67755127,
+      "relative_volume_20_126": 1.1101025154757218
+    },
+    "AFL": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.101786315738866,
+      "volatility_ratio_20_126": 0.8297140009954996,
+      "beta_126": -0.1762269796791873,
+      "residual_momentum_63": 0.05292968017804785,
+      "dollar_volume_median_20": 220580445.967865,
+      "relative_volume_20_126": 0.905014327251517
+    },
+    "AIZ": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.12451319611556469,
+      "volatility_ratio_20_126": 0.8845488705615063,
+      "beta_126": 0.04202070824005953,
+      "residual_momentum_63": 0.10799435477528202,
+      "dollar_volume_median_20": 120963884.6069336,
+      "relative_volume_20_126": 1.0324888294698233
+    },
+    "APLE": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.12320318890752076,
+      "volatility_ratio_20_126": 1.2938389671483759,
+      "beta_126": 0.5009307062088791,
+      "residual_momentum_63": 0.33379719501851174,
+      "dollar_volume_median_20": 51472591.23697281,
+      "relative_volume_20_126": 1.1486149648792405
+    },
+    "AWK": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.11742540687675546,
+      "volatility_ratio_20_126": 0.8940144486070345,
+      "beta_126": -0.3799534453180171,
+      "residual_momentum_63": 0.10296648776707862,
+      "dollar_volume_median_20": 271248578.54156494,
+      "relative_volume_20_126": 0.9602836977153215
+    },
+    "AWR": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.10463569733946601,
+      "volatility_ratio_20_126": 0.5729724497739632,
+      "beta_126": -0.15383297468175083,
+      "residual_momentum_63": 0.013821464275756184,
+      "dollar_volume_median_20": 18362904.67376709,
+      "relative_volume_20_126": 0.7642917651255072
+    },
+    "BCPC": {
+      "above_ma200": false,
+      "downside_volatility_63": 0.14200126555420847,
+      "volatility_ratio_20_126": 0.8430683727850081,
+      "beta_126": 0.22489536071458785,
+      "residual_momentum_63": -0.035198756634566494,
+      "dollar_volume_median_20": 32726094.943237305,
+      "relative_volume_20_126": 0.8703517792184038
+    },
+    "BY": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.1261518950242424,
+      "volatility_ratio_20_126": 0.9392405445147108,
+      "beta_126": 0.292409733868412,
+      "residual_momentum_63": -0.05265982999374763,
+      "dollar_volume_median_20": 7758384.878540039,
+      "relative_volume_20_126": 0.8018910550945103
+    },
+    "CB": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.10490393544154354,
+      "volatility_ratio_20_126": 0.8385379408024668,
+      "beta_126": -0.3258901042946355,
+      "residual_momentum_63": 0.09079485457938885,
+      "dollar_volume_median_20": 577022795.6604004,
+      "relative_volume_20_126": 0.9458022477216378
+    },
+    "CBC": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.13792779117638954,
+      "volatility_ratio_20_126": 0.9935200940393611,
+      "beta_126": 0.17712118525867054,
+      "residual_momentum_63": 0.13882563572267495,
+      "dollar_volume_median_20": 29564295.657539368,
+      "relative_volume_20_126": 0.8919905222250691
+    },
+    "CHCO": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.10677274605603221,
+      "volatility_ratio_20_126": 0.7294575051444833,
+      "beta_126": 0.10278808417302869,
+      "residual_momentum_63": -0.062290447911542354,
+      "dollar_volume_median_20": 13045304.177856445,
+      "relative_volume_20_126": 0.8124106072047261
+    },
+    "CHD": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.12280004756721456,
+      "volatility_ratio_20_126": 0.8793856918413195,
+      "beta_126": -0.06075820105566336,
+      "residual_momentum_63": 0.1595387513064813,
+      "dollar_volume_median_20": 210738800.06523132,
+      "relative_volume_20_126": 1.0386705728641397
+    },
+    "CINF": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.10029357120801777,
+      "volatility_ratio_20_126": 0.7581822428424887,
+      "beta_126": -0.06965556426962577,
+      "residual_momentum_63": 0.10491835351535486,
+      "dollar_volume_median_20": 95816293.5760498,
+      "relative_volume_20_126": 0.7748165177282901
+    },
+    "CLDT": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.11994904640751605,
+      "volatility_ratio_20_126": 0.9993861303263505,
+      "beta_126": 0.2643581163790191,
+      "residual_momentum_63": 0.2693124694654364,
+      "dollar_volume_median_20": 8133335.980844498,
+      "relative_volume_20_126": 1.3422176449718137
+    },
+    "CNO": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.1499349164596513,
+      "volatility_ratio_20_126": 1.1527589373612543,
+      "beta_126": 0.30520298526583495,
+      "residual_momentum_63": 0.00034921984637257056,
+      "dollar_volume_median_20": 34595955.68790436,
+      "relative_volume_20_126": 0.8589826194458585
+    },
+    "CON": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.15088680834193588,
+      "volatility_ratio_20_126": 0.8383117774224856,
+      "beta_126": 0.4043629161165346,
+      "residual_momentum_63": 0.31349613126172415,
+      "dollar_volume_median_20": 35338324.85733032,
+      "relative_volume_20_126": 0.8346312510523658
+    },
+    "CPF": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.12555171758727077,
+      "volatility_ratio_20_126": 0.8604920925098135,
+      "beta_126": 0.27113936752946993,
+      "residual_momentum_63": -0.044051953237269514,
+      "dollar_volume_median_20": 5421146.850395203,
+      "relative_volume_20_126": 1.0018315697983857
+    },
+    "CPK": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.12644244075644934,
+      "volatility_ratio_20_126": 0.7344657070503853,
+      "beta_126": -0.1512674717252485,
+      "residual_momentum_63": 0.037502826651887713,
+      "dollar_volume_median_20": 23100201.350402832,
+      "relative_volume_20_126": 0.915613470138065
+    },
+    "CSX": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.1510143154456178,
+      "volatility_ratio_20_126": 1.0745524303414544,
+      "beta_126": 0.3017799136937485,
+      "residual_momentum_63": 0.07839125305620112,
+      "dollar_volume_median_20": 514470879.2629242,
+      "relative_volume_20_126": 0.8666249124570699
+    },
+    "CUBE": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.11931865154058187,
+      "volatility_ratio_20_126": 0.670701978802849,
+      "beta_126": 0.017316833662437678,
+      "residual_momentum_63": 0.15721383793008792,
+      "dollar_volume_median_20": 82184040.13061523,
+      "relative_volume_20_126": 0.8548578095221131
+    },
+    "D": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.11075386451480787,
+      "volatility_ratio_20_126": 0.7038705200363116,
+      "beta_126": -0.01630179407122398,
+      "residual_momentum_63": 0.059871108493168214,
+      "dollar_volume_median_20": 321440636.945343,
+      "relative_volume_20_126": 0.9794700323832407
+    },
+    "DGX": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.13719874359395684,
+      "volatility_ratio_20_126": 0.7746264439159354,
+      "beta_126": 0.0068806247049998425,
+      "residual_momentum_63": 0.14472624509609708,
+      "dollar_volume_median_20": 250691675.90942383,
+      "relative_volume_20_126": 0.9709087111189881
+    },
+    "DRH": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.12915394570770164,
+      "volatility_ratio_20_126": 0.9692627385773317,
+      "beta_126": 0.35665703626391465,
+      "residual_momentum_63": 0.27477644474489155,
+      "dollar_volume_median_20": 42516829.4377327,
+      "relative_volume_20_126": 1.1454632105952665
+    },
+    "DRI": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.1825124604523649,
+      "volatility_ratio_20_126": 0.9210104103487907,
+      "beta_126": 0.24602894211336404,
+      "residual_momentum_63": 0.14303929456340572,
+      "dollar_volume_median_20": 213303539.33486938,
+      "relative_volume_20_126": 0.7884654194014238
+    },
+    "DUK": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.09053543336893331,
+      "volatility_ratio_20_126": 0.6954641079467663,
+      "beta_126": -0.22685497105688213,
+      "residual_momentum_63": 0.09688570570949213,
+      "dollar_volume_median_20": 603423292.2454834,
+      "relative_volume_20_126": 1.17812843334247
+    },
+    "ED": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.10980421810394349,
+      "volatility_ratio_20_126": 0.9083406198061088,
+      "beta_126": -0.295704719168262,
+      "residual_momentum_63": 0.1272530065261784,
+      "dollar_volume_median_20": 344636868.0786133,
+      "relative_volume_20_126": 1.2922518894585355
+    },
+    "EG": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.13604622905293243,
+      "volatility_ratio_20_126": 0.8896708589995617,
+      "beta_126": -0.21879215662329266,
+      "residual_momentum_63": 0.09275940515010844,
+      "dollar_volume_median_20": 158917791.92352295,
+      "relative_volume_20_126": 1.0017047820361358
+    },
+    "EPD": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.1395666046325588,
+      "volatility_ratio_20_126": 1.094233125655623,
+      "beta_126": -0.11812819041084348,
+      "residual_momentum_63": -0.03540312679329757,
+      "dollar_volume_median_20": 110741667.80433655,
+      "relative_volume_20_126": 0.9733598647253285
+    },
+    "ES": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.14632566086684795,
+      "volatility_ratio_20_126": 0.9250842411649258,
+      "beta_126": -0.14325355698172426,
+      "residual_momentum_63": 0.021365306507670392,
+      "dollar_volume_median_20": 210107987.29667664,
+      "relative_volume_20_126": 1.1392788051658262
+    },
+    "ETR": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.11652085180377127,
+      "volatility_ratio_20_126": 1.0242330565348987,
+      "beta_126": 0.343445772976736,
+      "residual_momentum_63": 0.04940688251622789,
+      "dollar_volume_median_20": 415136769.59381104,
+      "relative_volume_20_126": 1.2515765716396954
+    },
+    "EVRG": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.08996491149356949,
+      "volatility_ratio_20_126": 0.6546586224560703,
+      "beta_126": -0.044885068358267166,
+      "residual_momentum_63": 0.08783108352837281,
+      "dollar_volume_median_20": 162901304.27627563,
+      "relative_volume_20_126": 0.9269731008418662
+    },
+    "EW": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.15657469246287875,
+      "volatility_ratio_20_126": 0.9261224300061096,
+      "beta_126": 0.29947719588749283,
+      "residual_momentum_63": 0.21333489277022505,
+      "dollar_volume_median_20": 411193542.5010681,
+      "relative_volume_20_126": 0.9879823710301023
+    },
+    "EXEL": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.18696919467113318,
+      "volatility_ratio_20_126": 0.9388676065860714,
+      "beta_126": 0.5074300103446272,
+      "residual_momentum_63": 0.21821495068245797,
+      "dollar_volume_median_20": 143450106.5296173,
+      "relative_volume_20_126": 0.9413029563816216
+    },
+    "EXPD": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.16934620544806564,
+      "volatility_ratio_20_126": 0.9913528783594993,
+      "beta_126": 0.46565499816642053,
+      "residual_momentum_63": 0.12508289757542726,
+      "dollar_volume_median_20": 256358136.0206604,
+      "relative_volume_20_126": 1.196492831516772
+    },
+    "EXR": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.11149919315522698,
+      "volatility_ratio_20_126": 0.7214348812918316,
+      "beta_126": 0.0475061414853553,
+      "residual_momentum_63": 0.17685160941421715,
+      "dollar_volume_median_20": 161639901.4152527,
+      "relative_volume_20_126": 0.9556415438856516
+    },
+    "FAST": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.14269585219589612,
+      "volatility_ratio_20_126": 1.1518645346633816,
+      "beta_126": 0.4866614382512441,
+      "residual_momentum_63": 0.12638131105885383,
+      "dollar_volume_median_20": 347330810.4873657,
+      "relative_volume_20_126": 0.887337832438789
+    },
+    "FCF": {
+      "above_ma200": false,
+      "downside_volatility_63": 0.11801785594023662,
+      "volatility_ratio_20_126": 0.7723120551028593,
+      "beta_126": 0.1365070964261537,
+      "residual_momentum_63": -0.07391416402322774,
+      "dollar_volume_median_20": 14030249.859809875,
+      "relative_volume_20_126": 0.8369075725379779
+    },
+    "FE": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.09345151353877817,
+      "volatility_ratio_20_126": 0.7327678116329648,
+      "beta_126": -0.003208210355191189,
+      "residual_momentum_63": 0.022327903393644162,
+      "dollar_volume_median_20": 215107347.1698761,
+      "relative_volume_20_126": 1.0290509625496176
+    },
+    "FHI": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.17688888162255123,
+      "volatility_ratio_20_126": 0.9495427145273639,
+      "beta_126": 0.5912664383431734,
+      "residual_momentum_63": 0.04770984447234887,
+      "dollar_volume_median_20": 44129529.34303284,
+      "relative_volume_20_126": 1.0554357648740096
+    },
+    "GABC": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.124853010686102,
+      "volatility_ratio_20_126": 0.6107664675196762,
+      "beta_126": 0.023434910325929214,
+      "residual_momentum_63": -0.06642887782846889,
+      "dollar_volume_median_20": 5039804.989624023,
+      "relative_volume_20_126": 0.7401225185864508
+    },
+    "GIC": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.11287578004026298,
+      "volatility_ratio_20_126": 0.9493494035606646,
+      "beta_126": 0.3922427441408978,
+      "residual_momentum_63": 0.219474939452688,
+      "dollar_volume_median_20": 7539686.964225769,
+      "relative_volume_20_126": 1.1568951496264115
+    },
+    "GSBC": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.12202545490713866,
+      "volatility_ratio_20_126": 0.7733400104001951,
+      "beta_126": 0.20724971913860707,
+      "residual_momentum_63": -0.04595462037153502,
+      "dollar_volume_median_20": 4917683.397293091,
+      "relative_volume_20_126": 0.7228884336589978
+    },
+    "GSL": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.2033743522210697,
+      "volatility_ratio_20_126": 1.1571650929261068,
+      "beta_126": 0.5778139239643866,
+      "residual_momentum_63": -0.06430428987859677,
+      "dollar_volume_median_20": 11647409.289550781,
+      "relative_volume_20_126": 0.9514032122393121
+    },
+    "GWW": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.15661673630038458,
+      "volatility_ratio_20_126": 1.0795534178277977,
+      "beta_126": 0.478066688856376,
+      "residual_momentum_63": 0.14484589978036813,
+      "dollar_volume_median_20": 440008199.9328613,
+      "relative_volume_20_126": 1.0875963266612503
+    },
+    "HG": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.14386548124737597,
+      "volatility_ratio_20_126": 0.9941256767655725,
+      "beta_126": -0.23588776730823366,
+      "residual_momentum_63": 0.0390611550506884,
+      "dollar_volume_median_20": 16279068.691062927,
+      "relative_volume_20_126": 1.0226772656404401
+    },
+    "HST": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.15618835543766552,
+      "volatility_ratio_20_126": 1.0009865206287987,
+      "beta_126": 0.62262797865744,
+      "residual_momentum_63": 0.21317081129866122,
+      "dollar_volume_median_20": 184473735.07709503,
+      "relative_volume_20_126": 0.7979426687384783
+    },
+    "IEX": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.17463389965565382,
+      "volatility_ratio_20_126": 1.3654797836827368,
+      "beta_126": 0.8164179320017378,
+      "residual_momentum_63": 0.10338826264857012,
+      "dollar_volume_median_20": 151692732.5630188,
+      "relative_volume_20_126": 1.0463056152193926
+    },
+    "JNJ": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.17943842289394651,
+      "volatility_ratio_20_126": 0.9368985760474852,
+      "beta_126": -0.11078585925735088,
+      "residual_momentum_63": -0.026151413048682338,
+      "dollar_volume_median_20": 2215484106.5322876,
+      "relative_volume_20_126": 1.073281496118601
+    },
+    "KMI": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.17676448167669626,
+      "volatility_ratio_20_126": 0.9675625961320343,
+      "beta_126": 0.07389441514675704,
+      "residual_momentum_63": 0.07154071901088267,
+      "dollar_volume_median_20": 384360896.1877823,
+      "relative_volume_20_126": 1.0647820210146939
+    },
+    "KO": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.10834177228118953,
+      "volatility_ratio_20_126": 0.8258080050801085,
+      "beta_126": -0.25808121239477905,
+      "residual_momentum_63": 0.08591695161604382,
+      "dollar_volume_median_20": 1884058910.962677,
+      "relative_volume_20_126": 1.1359924628301123
+    },
+    "L": {
+      "above_ma200": false,
+      "downside_volatility_63": 0.08865164538524165,
+      "volatility_ratio_20_126": 0.8214550554982001,
+      "beta_126": -0.09371249800879437,
+      "residual_momentum_63": -0.005524557242681124,
+      "dollar_volume_median_20": 89148929.7958374,
+      "relative_volume_20_126": 1.1072672877233436
+    },
+    "LAMR": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.12004546583892642,
+      "volatility_ratio_20_126": 1.2441131256543274,
+      "beta_126": 0.18938048731772575,
+      "residual_momentum_63": 0.05139757977950893,
+      "dollar_volume_median_20": 79433773.5534668,
+      "relative_volume_20_126": 0.9939817074130629
+    },
+    "LH": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.1525424278072431,
+      "volatility_ratio_20_126": 0.6413139774797988,
+      "beta_126": 0.286346309160722,
+      "residual_momentum_63": 0.18531420199194248,
+      "dollar_volume_median_20": 230464736.75842285,
+      "relative_volume_20_126": 0.9140889567995555
+    },
+    "LIN": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.0949363132442555,
+      "volatility_ratio_20_126": 0.948477841494678,
+      "beta_126": 0.19581152496280074,
+      "residual_momentum_63": 0.1211673329621234,
+      "dollar_volume_median_20": 1023992824.9603271,
+      "relative_volume_20_126": 0.9897381626822969
+    },
+    "LNTH": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.026417602697617597,
+      "volatility_ratio_20_126": 0.21865900586598946,
+      "beta_126": 0.10689671543325036,
+      "residual_momentum_63": 0.01836970793495411,
+      "dollar_volume_median_20": 87931685.8795166,
+      "relative_volume_20_126": 0.7477559786122203
+    },
+    "LYV": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.12354207763400155,
+      "volatility_ratio_20_126": 1.1532905338175903,
+      "beta_126": 0.3897190082785979,
+      "residual_momentum_63": 0.1250038972950296,
+      "dollar_volume_median_20": 482898335.72158813,
+      "relative_volume_20_126": 1.2849581225243454
+    },
+    "MA": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.13154347202474467,
+      "volatility_ratio_20_126": 0.9130369496807335,
+      "beta_126": 0.2510232090414463,
+      "residual_momentum_63": 0.1682824017234691,
+      "dollar_volume_median_20": 1691348754.6051025,
+      "relative_volume_20_126": 0.8928382878492527
+    },
+    "MPLX": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.1281320515051904,
+      "volatility_ratio_20_126": 0.774277340429644,
+      "beta_126": 0.006201647497018375,
+      "residual_momentum_63": -0.013755822800274299,
+      "dollar_volume_median_20": 95875988.62113953,
+      "relative_volume_20_126": 1.1625035966953325
+    },
+    "NATL": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.08288298815657992,
+      "volatility_ratio_20_126": 0.9394254228926504,
+      "beta_126": 0.15520717520149369,
+      "residual_momentum_63": 0.0899180823527967,
+      "dollar_volume_median_20": 35304631.334495544,
+      "relative_volume_20_126": 1.0053750056095379
+    },
+    "NBTB": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.12395594178094008,
+      "volatility_ratio_20_126": 0.7987104195347892,
+      "beta_126": 0.18666605027539962,
+      "residual_momentum_63": -0.04593940007568713,
+      "dollar_volume_median_20": 11253321.500778198,
+      "relative_volume_20_126": 0.724899413394753
+    },
+    "NJR": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.12131438775172783,
+      "volatility_ratio_20_126": 1.1232345963528914,
+      "beta_126": -0.22062627489386744,
+      "residual_momentum_63": 0.04425724638368809,
+      "dollar_volume_median_20": 39584060.45837402,
+      "relative_volume_20_126": 1.0047180163887912
+    },
+    "NSC": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.15969703672047003,
+      "volatility_ratio_20_126": 1.1417594199738876,
+      "beta_126": 0.3148915705492274,
+      "residual_momentum_63": 0.049395994112991656,
+      "dollar_volume_median_20": 399273246.01745605,
+      "relative_volume_20_126": 1.1045886702759804
+    },
+    "NWN": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.09803009325183565,
+      "volatility_ratio_20_126": 0.744758110155873,
+      "beta_126": -0.23101811899537203,
+      "residual_momentum_63": 0.05695560136428343,
+      "dollar_volume_median_20": 18863369.788742065,
+      "relative_volume_20_126": 1.2757917831791783
+    },
+    "OGE": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.09602316778973653,
+      "volatility_ratio_20_126": 0.6147960235940582,
+      "beta_126": -0.02110475162491317,
+      "residual_momentum_63": 0.11947280807118808,
+      "dollar_volume_median_20": 109025938.45214844,
+      "relative_volume_20_126": 1.1561885668498022
+    },
+    "OSBC": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.12801126735176663,
+      "volatility_ratio_20_126": 0.9755570960169159,
+      "beta_126": 0.2715121833157997,
+      "residual_momentum_63": -0.07068947527086204,
+      "dollar_volume_median_20": 12905307.599258423,
+      "relative_volume_20_126": 1.0689726048409363
+    },
+    "PAA": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.15069687494253972,
+      "volatility_ratio_20_126": 0.8331180167272064,
+      "beta_126": -0.12446378477466734,
+      "residual_momentum_63": -0.058722209309433775,
+      "dollar_volume_median_20": 45390209.048843384,
+      "relative_volume_20_126": 0.9138346085676795
+    },
+    "PAGP": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.13498871018077388,
+      "volatility_ratio_20_126": 0.8735174215169631,
+      "beta_126": -0.1624327320800567,
+      "residual_momentum_63": -0.06909483515323014,
+      "dollar_volume_median_20": 50443941.96891785,
+      "relative_volume_20_126": 1.1998366480173153
+    },
+    "PBAM": {
+      "above_ma200": false,
+      "downside_volatility_63": 0.1567705849607276,
+      "volatility_ratio_20_126": 1.1848847056815395,
+      "beta_126": 0.3445703214756707,
+      "residual_momentum_63": -0.1313590913327946,
+      "dollar_volume_median_20": null,
+      "relative_volume_20_126": null
+    },
+    "PG": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.10407867820825782,
+      "volatility_ratio_20_126": 0.7575096889354925,
+      "beta_126": -0.0726422775930239,
+      "residual_momentum_63": 0.20518768029019246,
+      "dollar_volume_median_20": 1550031771.3653564,
+      "relative_volume_20_126": 0.9981551116211628
+    },
+    "PLGO": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.143716639915948,
+      "volatility_ratio_20_126": 0.8933655450087367,
+      "beta_126": -0.15837967216523063,
+      "residual_momentum_63": 0.07636766382474688,
+      "dollar_volume_median_20": 14721446.062469482,
+      "relative_volume_20_126": 1.3709634034971254
+    },
+    "PNW": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.12302423393867233,
+      "volatility_ratio_20_126": 1.0204356741140275,
+      "beta_126": 0.13061951926103277,
+      "residual_momentum_63": 0.09630065489441289,
+      "dollar_volume_median_20": 172304150.5897522,
+      "relative_volume_20_126": 1.252533662234736
+    },
+    "PSA": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.11471484058274231,
+      "volatility_ratio_20_126": 0.7299194778893806,
+      "beta_126": 0.05446166085179557,
+      "residual_momentum_63": 0.13416971414803897,
+      "dollar_volume_median_20": 260258186.96746826,
+      "relative_volume_20_126": 0.9180416345412491
+    },
+    "RGA": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.12343845810455771,
+      "volatility_ratio_20_126": 0.9666528746154875,
+      "beta_126": 0.13317572456678364,
+      "residual_momentum_63": 0.07878360466177894,
+      "dollar_volume_median_20": 133017698.02246094,
+      "relative_volume_20_126": 1.2576921937022467
+    },
+    "RHP": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.12347327107016855,
+      "volatility_ratio_20_126": 0.9518218758649776,
+      "beta_126": 0.31005483303160547,
+      "residual_momentum_63": 0.16943378226643002,
+      "dollar_volume_median_20": 62494832.57446289,
+      "relative_volume_20_126": 0.8139754249894665
+    },
+    "RNR": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.1520444710563832,
+      "volatility_ratio_20_126": 0.7461478227551739,
+      "beta_126": -0.3281001930032177,
+      "residual_momentum_63": -0.020624454800022774,
+      "dollar_volume_median_20": 126825312.87841797,
+      "relative_volume_20_126": 1.017394892485443
+    },
+    "RPRX": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.15833377631665102,
+      "volatility_ratio_20_126": 0.8847704703030994,
+      "beta_126": 0.014986596822584589,
+      "residual_momentum_63": 0.14225958056522017,
+      "dollar_volume_median_20": 243991156.85272217,
+      "relative_volume_20_126": 1.1783463735388047
+    },
+    "RRBI": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.12965953278305517,
+      "volatility_ratio_20_126": 0.6690853160967912,
+      "beta_126": 0.08918265109015416,
+      "residual_momentum_63": -0.033738881125631316,
+      "dollar_volume_median_20": 5582594.122314453,
+      "relative_volume_20_126": 0.8458889736741702
+    },
+    "SHO": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.13130277158061643,
+      "volatility_ratio_20_126": 0.9330148868777105,
+      "beta_126": 0.3842107272045883,
+      "residual_momentum_63": 0.24231656829340467,
+      "dollar_volume_median_20": 28903950.841665268,
+      "relative_volume_20_126": 0.8410639267142554
+    },
+    "SO": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.10072651300877708,
+      "volatility_ratio_20_126": 0.9262544206520953,
+      "beta_126": -0.17553806809524755,
+      "residual_momentum_63": 0.08722220572612409,
+      "dollar_volume_median_20": 609663328.9955139,
+      "relative_volume_20_126": 1.210865353745598
+    },
+    "SPG": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.1082833383684415,
+      "volatility_ratio_20_126": 0.8919056426811327,
+      "beta_126": 0.11380809590090196,
+      "residual_momentum_63": 0.1284076754256652,
+      "dollar_volume_median_20": 280221942.5331116,
+      "relative_volume_20_126": 0.8581067082320821
+    },
+    "SRCE": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.10198674123217619,
+      "volatility_ratio_20_126": 0.7370311279318091,
+      "beta_126": 0.19261381939598887,
+      "residual_momentum_63": -0.00858722778405366,
+      "dollar_volume_median_20": 10150198.15864563,
+      "relative_volume_20_126": 0.9600461570739212
+    },
+    "STBA": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.11602805812661986,
+      "volatility_ratio_20_126": 0.710231102345087,
+      "beta_126": 0.1317179986447638,
+      "residual_momentum_63": -0.02876671446443733,
+      "dollar_volume_median_20": 11670558.438110352,
+      "relative_volume_20_126": 0.8677595799407962
+    },
+    "THG": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.12596039882518298,
+      "volatility_ratio_20_126": 0.836868903600216,
+      "beta_126": -0.2950317632286212,
+      "residual_momentum_63": 0.05064696249294537,
+      "dollar_volume_median_20": 56087600.35858154,
+      "relative_volume_20_126": 0.7490849091250162
+    },
+    "TRST": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.1409936181032305,
+      "volatility_ratio_20_126": 0.8115834637452123,
+      "beta_126": 0.20941875402144183,
+      "residual_momentum_63": -0.040976781044078245,
+      "dollar_volume_median_20": 6895114.09034729,
+      "relative_volume_20_126": 0.97086189646867
+    },
+    "TRV": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.11637223296746445,
+      "volatility_ratio_20_126": 0.7673643769196816,
+      "beta_126": -0.10496130906847731,
+      "residual_momentum_63": 0.1021670488891969,
+      "dollar_volume_median_20": 585484267.4209595,
+      "relative_volume_20_126": 0.8597595040355597
+    },
+    "UBSI": {
+      "above_ma200": false,
+      "downside_volatility_63": 0.11988968635833346,
+      "volatility_ratio_20_126": 0.866868237871869,
+      "beta_126": 0.17613735588835194,
+      "residual_momentum_63": -0.04802698062149943,
+      "dollar_volume_median_20": 36053609.688186646,
+      "relative_volume_20_126": 0.8155913523792945
+    },
+    "UNP": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.15582112202145335,
+      "volatility_ratio_20_126": 1.0916800783836995,
+      "beta_126": 0.2176010220321494,
+      "residual_momentum_63": 0.05989152485503593,
+      "dollar_volume_median_20": 892669553.755188,
+      "relative_volume_20_126": 1.1017362137319677
+    },
+    "UTL": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.11174830103136987,
+      "volatility_ratio_20_126": 0.6388980461573796,
+      "beta_126": -0.11022514729836302,
+      "residual_momentum_63": 0.033636778012857534,
+      "dollar_volume_median_20": 6910835.096168518,
+      "relative_volume_20_126": 1.055384871372796
+    },
+    "WABC": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.1308630673015278,
+      "volatility_ratio_20_126": 0.5764262008082357,
+      "beta_126": 0.10792925378841764,
+      "residual_momentum_63": -0.033058570276398594,
+      "dollar_volume_median_20": 8123590.970039368,
+      "relative_volume_20_126": 0.7823944336413263
+    },
+    "WEC": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.10252317831977174,
+      "volatility_ratio_20_126": 0.7531611757072453,
+      "beta_126": -0.09327475357104965,
+      "residual_momentum_63": 0.13062835414422916,
+      "dollar_volume_median_20": 325799990.8557892,
+      "relative_volume_20_126": 1.1661565454904046
+    },
+    "WRB": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.128096330311413,
+      "volatility_ratio_20_126": 0.8271007558600136,
+      "beta_126": -0.37262297384921966,
+      "residual_momentum_63": 0.09418421947400196,
+      "dollar_volume_median_20": 116260100.72212219,
+      "relative_volume_20_126": 0.7007520817880956
+    },
+    "WSFS": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.13759958317303705,
+      "volatility_ratio_20_126": 1.0863794241244191,
+      "beta_126": 0.2792958845357404,
+      "residual_momentum_63": -0.04651224876310093,
+      "dollar_volume_median_20": 24679212.966156006,
+      "relative_volume_20_126": 0.8326095286754375
+    },
+    "WTM": {
+      "above_ma200": false,
+      "downside_volatility_63": 0.13515580624325652,
+      "volatility_ratio_20_126": 0.8234017575685787,
+      "beta_126": 0.11433222633479125,
+      "residual_momentum_63": 0.0059114442207289135,
+      "dollar_volume_median_20": 43440493.103027344,
+      "relative_volume_20_126": 0.9528111353711791
+    },
+    "WTRG": {
+      "above_ma200": true,
+      "downside_volatility_63": 0.11501154276897033,
+      "volatility_ratio_20_126": 0.9117627867479243,
+      "beta_126": -0.369884228256947,
+      "residual_momentum_63": 0.13061718647977522,
+      "dollar_volume_median_20": 96442124.6351242,
+      "relative_volume_20_126": 0.944423378226534
+    }
+  },
+  "excluded": {},
+  "scope": "observed_shortlist_not_full_market_or_actual_portfolio",
+  "limitations": [
+    "Adjusted daily prices/volumes may be revised; no intraday spread or impact estimate.",
+    "Correlations, beta and tail metrics are backward-looking estimates.",
+    "Equal-weight basket diagnostics do not describe account holdings."
+  ],
+  "last_bar": "2026-12-04",
+  "status": "observed",
+  "coverage": {
+    "requested": 100,
+    "valid": 100
+  },
+  "shortlist_breadth_above_ma200": 0.94,
+  "basket": {
+    "status": "observed",
+    "symbols": 100,
+    "annualized_volatility": 0.10933787866248972,
+    "correlation_variance_multiplier": 26.900394352090455,
+    "mean_pair_correlation": 0.2812648975481465,
+    "historical_daily_tail_loss_95": 0.011165553907545932,
+    "tail_observations": 7,
+    "daily_rows": 126
+  }
+}

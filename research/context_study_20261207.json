@@ -1,0 +1,34 @@
+{
+  "qualified": false,
+  "execution_authority": false,
+  "observations": 1624,
+  "source_end": "2026-10-29",
+  "periods": {
+    "2017_2024": {
+      "downside_volatility_63": {
+        "date_cohorts": 96,
+        "mean_cross_sectional_rank_correlation": 0.47541208791208794
+      },
+      "residual_momentum_63": {
+        "date_cohorts": 96,
+        "mean_cross_sectional_rank_correlation": 0.03988095238095238
+      }
+    },
+    "2025_plus": {
+      "downside_volatility_63": {
+        "date_cohorts": 20,
+        "mean_cross_sectional_rank_correlation": 0.33714285714285713
+      },
+      "residual_momentum_63": {
+        "date_cohorts": 20,
+        "mean_cross_sectional_rank_correlation": -0.10043956043956044
+      }
+    }
+  },
+  "scope": "fixed_formulas_with_delayed_future_outcomes_no_parameter_tuning",
+  "limitations": [
+    "Selected-current-universe and revised adjusted-price biases remain.",
+    "Rank correlations do not establish portfolio profitability or independent samples.",
+    "This is a retrospective feature screen, not completed broker/Paper validation."
+  ]
+}
