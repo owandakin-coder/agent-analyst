@@ -15,6 +15,7 @@ from pathlib import Path
 import pandas as pd
 
 from discovery import memory, performance, stop_shadow, learning, source_watch
+from discovery import market_context, forecast_diagnostics
 from notifications import send_operator_alert
 from scripts.reconcile_fills import messages, reconcile
 
@@ -74,6 +75,7 @@ def main() -> int:
     predictions = memory._read(root / "predictions.jsonl")
     learned = learning.read(root)
     learning_report = {"state": "no_price_evidence", "qualified": False, "execution_authority": False}
+    context = {"status": "no_price_evidence", "qualified": False, "execution_authority": False}
     missed = {}
     if predictions or learned or not latest.empty:
         tickers = sorted({p["ticker"] for p in predictions} | {p["ticker"] for p in learned if p["kind"] == "forecast"}
@@ -84,7 +86,17 @@ def main() -> int:
         memory.resolve(root, closes)
         now = datetime.now(timezone.utc).isoformat()
         learning.resolve(root, closes, now)
-        learning_report = learning.record(root, learning.scan_snapshots(latest, closes, now, scan_date), now)
+        volumes = pd.DataFrame({t: f.get("Volume", pd.Series(dtype=float)) for t, f in frames.items()})
+        context = market_context.build(closes, volumes, now)
+        snapshots = learning.scan_snapshots(latest, closes, now, scan_date)
+        for snapshot in snapshots:
+            snapshot["research_context"] = {"version": market_context.VERSION,
+                "asof": now, "features": context["features"].get(snapshot["ticker"], {}),
+                "shortlist_breadth_above_ma200": context.get("shortlist_breadth_above_ma200"),
+                "report_hash": learning.digest(context), "model_input": False}
+        learning_report = learning.record(root, snapshots, now)
+        learning.append(root, [{"id": "market_context:" + learning.digest(context),
+                               "kind": "market_context", "issued_at": now, "report": context}])
     universes = sorted(scans.glob("universe_*.csv"))
     older = [u for u in universes if (date.today() - date.fromisoformat(u.stem.split("_")[1])).days >= 28]
     if older:
@@ -131,6 +143,11 @@ def main() -> int:
     report = render(today, *reports, lessons, decay, card, proposal, counts)
     watched = source_watch.watch(root)
     learning_report["source_watch"] = watched
+    diagnostics = forecast_diagnostics.audit(learning.read(root), datetime.now(timezone.utc).isoformat())
+    (root / f"market_context_{today}.json").write_text(json.dumps(context, indent=2, allow_nan=False), encoding="utf-8")
+    (root / f"forecast_diagnostics_{today}.json").write_text(json.dumps(diagnostics, indent=2, allow_nan=False), encoding="utf-8")
+    learning_report["market_context"] = {k: v for k, v in context.items() if k not in {"features", "excluded"}}
+    learning_report["forecast_diagnostics"] = diagnostics
     (root / f"learning_report_{today}.json").write_text(json.dumps(learning_report, indent=2, allow_nan=False), encoding="utf-8")
     report += "\n## מנוע למידה רציפה — מחקר בלבד\n```json\n" + json.dumps(learning_report, indent=1, ensure_ascii=False, allow_nan=False) + "\n```\n"
     report += ("\n## מעקב צל: עצירת הפסד רחבה יותר (לא משפיע על המסחר)\n```json\n"

@@ -304,6 +304,7 @@ def record(root: Path, snapshots: list[dict], issued_at: str) -> dict:
                       "issued_at": stamp(issued_at).isoformat(), "available_at": value["available_at"],
                       "features": clean_features(value["features"]), "provenance": value["provenance"],
                       "rationale": value.get("rationale", {}),
+                      "research_context": value.get("research_context", {}),
                       "learner_code_hash": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
                       "horizon_sessions": HORIZON, "round_trip_cost": COST})
     if not batch:

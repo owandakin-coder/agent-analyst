@@ -327,3 +327,63 @@ No consistent ML advantage was demonstrated. The selected current universe and
 revised adjusted prices carry survivorship/revision bias. This is not a portfolio
 backtest, full live-voting replay or completed Paper validation. Forward collection
 must mature before any qualification claim; all new reports remain qualified=false.
+
+
+## Market context and economic sensitivity (2026-12-07)
+
+The weekly research cycle writes `market_context_<date>.json` and
+`forecast_diagnostics_<date>.json` into ops-archive/research. Context snapshots are
+also immutable journal events; new forecasts retain `research_context` explicitly
+marked model_input=false. Existing trained feature schema and execution inputs are
+unchanged. Do not backfill new context into earlier forward forecasts.
+
+`discovery.market_context` uses only bars dated before the current New York day.
+It requires 201 complete positive price rows per symbol, excludes missing values
+without filling, and rejects duplicate/unordered price dates. A newest bar older
+than seven calendar days marks the whole report stale; this freshness check is not
+an exchange-calendar completion certificate. Volumes need 126 valid positive rows.
+Missing volume leaves liquidity metrics unknown rather than inventing liquidity.
+
+Features: MA200 breadth of the observed shortlist; 63-session downside volatility;
+20/126-session volatility ratio; 126-session beta; 63-session residual momentum;
+median 20-session adjusted dollar-volume proxy and relative volume. Dollar volume
+is not a current bid/ask spread, executable depth or verified market impact.
+An equal-weight research basket reports correlation, correlation-driven variance
+multiplier and historical daily tail loss, with the number of tail observations.
+It is not the actual account portfolio, leverage instruction or a risk-stop reset.
+
+`discovery.forecast_diagnostics` joins frozen forecasts to outcomes known by asof.
+Missing/invalid outcomes are censored, future outcomes excluded, duplicate outcomes
+rejected. Fixed probability thresholds 0.5/0.6/0.7 are displayed across 0/10/20/50/100
+round-trip cost bps. Arithmetic excess return is equally weighted by issuance date,
+not compounded as a portfolio return. Report all tested cells; never select a
+winning threshold on this report and call the same observations a new holdout.
+The 120-row/12-date descriptive minimum does not certify independent evidence.
+No cell can authorize trading, staging, production changes or qualification.
+
+Reproduce fixed-formula feature screening using trusted local snapshots only:
+`python -m discovery.context_study --cache <trusted-cache> --out <isolated-json>`.
+The first screen contained 1,624 symbol observations: mean cross-sectional rank
+correlation of historical downside volatility with future 21-session close-mark
+drawdown was 0.4754 over 96 date cohorts (2017-2024), and 0.3371 over 20 date cohorts
+(2025+ through 2026-10-29). Residual momentum versus future excess return was 0.0399
+and -0.1004 respectively. These fixed formulas use past bars, no tuned parameters;
+they are retrospective feature screens with selected-universe/revision bias,
+not independent returns, calibrated risk forecasts or completed Paper validation.
+Forward context observations must mature before use in a new model comparison.
+
+Research basis and next candidates:
+- Trading-cost robustness: https://www.nber.org/papers/w20721
+- Paper execution limitations: https://docs.alpaca.markets/us/docs/paper-trading
+- Quotes/depth provenance before an execution-cost model:
+  https://docs.alpaca.markets/us/docs/historical-stock-data-1
+- Point-in-time filing/event features need publication timestamps, not fiscal
+  period dates: https://www.sec.gov/search-filings/edgar-application-programming-interfaces
+- Grouped feature ablation must use untouched chronological data; correlated
+  features can hide individual importance:
+  https://scikit-learn.org/stable/auto_examples/inspection/plot_permutation_importance_multicollinear.html
+
+Next priorities are broker quote/fill cost attribution and point-in-time earnings/
+filing event risk, once the necessary timestamped sources and entitlement are
+verified. No paid data subscription, new broker access or automatic literature-to-
+strategy execution is introduced by these research modules.
