@@ -1,0 +1,12 @@
+{
+  "probability_calibration": {
+    "url": "https://scikit-learn.org/stable/modules/calibration.html",
+    "sha256": "00860ac6c19e425758b76adf27721d343ad3d5cbc72f865da7a9fe1aa32b9864",
+    "checked_at": "2026-12-06T12:10:09.192072+00:00"
+  },
+  "statistical_finance_research": {
+    "url": "https://rss.arxiv.org/rss/q-fin.ST",
+    "sha256": "5a0d44ec5f945eebd917d495417ddc35305dbd524e2f5d3e7034225b80ec07f6",
+    "checked_at": "2026-12-06T12:10:09.433655+00:00"
+  }
+}

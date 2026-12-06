@@ -1,0 +1,27 @@
+{
+  "recorded": 100,
+  "resolved_rows": 0,
+  "models": {},
+  "drift": "insufficient_evidence",
+  "censored_outcomes": 0,
+  "qualified": false,
+  "execution_authority": false,
+  "training_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "issued_at": "2026-12-06T12:10:08.247120+00:00",
+  "forward_collection": true,
+  "paper_validation": "pending_matured_outcomes",
+  "source_watch": {
+    "changed_sources": [
+      "probability_calibration",
+      "statistical_finance_research"
+    ],
+    "failures": [
+      {
+        "source": "sec_data_api",
+        "error_type": "HTTPError"
+      }
+    ],
+    "source_content_is_untrusted": true,
+    "automatic_code_or_strategy_changes": false
+  }
+}

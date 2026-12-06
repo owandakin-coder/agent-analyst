@@ -1,0 +1,55 @@
+{
+  "metrics": {
+    "all_oos": {
+      "base_v1": {
+        "cohorts": 103,
+        "predictions": 1442,
+        "brier": 0.25144420607170265,
+        "mae_net_excess": 0.05830363811426208
+      },
+      "linear_v1": {
+        "cohorts": 103,
+        "predictions": 1442,
+        "brier": 0.2570917075064174,
+        "mae_net_excess": 0.061673981973001044
+      },
+      "trees_v1": {
+        "cohorts": 103,
+        "predictions": 1442,
+        "brier": 0.2559145601889296,
+        "mae_net_excess": 0.06149148805599279
+      }
+    },
+    "2025_plus": {
+      "base_v1": {
+        "cohorts": 20,
+        "predictions": 280,
+        "brier": 0.25032709900604055,
+        "mae_net_excess": 0.06183261342597544
+      },
+      "linear_v1": {
+        "cohorts": 20,
+        "predictions": 280,
+        "brier": 0.25026075195344566,
+        "mae_net_excess": 0.06285209173254726
+      },
+      "trees_v1": {
+        "cohorts": 20,
+        "predictions": 280,
+        "brier": 0.2503236742269799,
+        "mae_net_excess": 0.06552180098149639
+      }
+    }
+  },
+  "qualified": false,
+  "execution_authority": false,
+  "source_end": "2026-10-29",
+  "issued_events": 1652,
+  "evaluation": "prior forecasts scored only after delayed outcomes, 7-calendar-day embargo, rolling 3-year training",
+  "limitations": [
+    "Historical technical-only screen, not broker/Paper execution.",
+    "Today's universe and revised adjusted prices carry survivorship/revision bias.",
+    "Fundamental/text models require separately timestamped forward snapshots.",
+    "Comparing fixed model families is not proof of profitable allocation or independent observations."
+  ]
+}
