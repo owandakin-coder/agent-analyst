@@ -16,6 +16,8 @@ from dotenv import load_dotenv
 from execution_runtime import prepare_order, update_order
 from notifications import send_operator_alert
 from order_evidence import PROTECTIVE_STOP_PREFIX
+from discovery.execution_costs import reference as execution_cost_reference
+from discovery.execution_costs import positive as execution_cost_number
 
 try:
     from alpaca.trading.client import TradingClient
@@ -258,6 +260,8 @@ class AlpacaBrokerAPI:
         client_order_id = self._client_order_id_from_key(key)
         retry_id = self._retry_id_for_finished_sell(ticker, shares, client_order_id) if side == "sell" else None
         client_order_id = retry_id or client_order_id
+        cost_reference = execution_cost_reference(price, getattr(self, "_last_quotes_info", {}).get(ticker, {}),
+                                                 captured_at=datetime.now(timezone.utc).isoformat())
         order_ref = prepare_order({
             "broker_name": self.broker_name,
             "client_order_id": client_order_id,
@@ -267,6 +271,7 @@ class AlpacaBrokerAPI:
             "requested_price": price,
             "status": "created",
             "idempotency_key": key,
+            "execution_reference": cost_reference,
         }) or {}
 
         duplicate = None if retry_id else self._check_duplicate_order(ticker, side, shares, client_order_id)
@@ -343,6 +348,7 @@ class AlpacaBrokerAPI:
                     "side": side.upper(),
                     "shares": shares,
                     "requested_price": price,
+                    "execution_reference": cost_reference,
                 },
             })
             order = self._call_with_retry("submit_order", self._trading.submit_order, request)
@@ -792,6 +798,11 @@ class AlpacaBrokerAPI:
                 "observed_at": observed.isoformat(),
                 "source": source,
                 "reliable": reliable,
+                "bid": execution_cost_number(bid),
+                "ask": execution_cost_number(ask),
+                "quote_timestamp": (getattr(quote, "timestamp", None).isoformat()
+                                    if hasattr(getattr(quote, "timestamp", None), "isoformat") else None),
+                "quote_feed": "unspecified",
             }
         return prices
 

@@ -16,7 +16,7 @@ PROJECT = "sofowpweliticltlbxrj"
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["status", "performance", "review-orders", "review-experiments", "audit-research", "verify-audit", "verify-daily-risk", "verify-scanner", "deploy-db", "deploy-api", "verify-scheduler", "verify-research", "restart-worker", "train-candidate"])
+    parser.add_argument("action", choices=["status", "performance", "review-orders", "review-execution-costs", "review-experiments", "audit-research", "verify-audit", "verify-daily-risk", "verify-scanner", "deploy-db", "deploy-api", "verify-scheduler", "verify-research", "restart-worker", "train-candidate"])
     args = parser.parse_args()
     if args.action in {"restart-worker", "train-candidate"}:
         restart_worker("retrain.yml" if args.action == "train-candidate" else "execution_poll.yml")
@@ -53,6 +53,12 @@ def main() -> None:
                      "from public.research_observations where strategy in "
                      "('trend_momentum_v1','trend_lowvol_v1','spy_risk_budget_v1') order by observed_at")
         print(json.dumps(forward_comparison(rows), indent=2, allow_nan=False))
+    elif args.action == "review-execution-costs":
+        import sys
+        sys.path.insert(0, str(ROOT))
+        from discovery.execution_costs import report
+        rows = query((ROOT / "scripts/execution_costs.sql").read_text(encoding="utf-8"))
+        print(json.dumps(report(rows), indent=2, allow_nan=False))
     elif args.action == "review-orders":
         import sys
         sys.path.insert(0, str(ROOT))

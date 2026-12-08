@@ -1,5 +1,39 @@
 # ATZMA evidence and release contract
 
+## Broker execution-cost evidence (2026-12-08)
+
+`python scripts/autonomous_ops.py review-execution-costs` reads one latest
+cumulative broker receipt per order. Its static SQL joins the original
+submit_requested event by order, user AND execution request. Later duplicate
+attempts never replace that reference. It separates user/connection/account scopes
+and emits scope hashes instead of account identifiers. Partial cumulative fills
+are measured once, not summed across receipts; conflicting snapshots fail visibly.
+
+The broker now retains bid, ask and their own exchange timestamp alongside the
+existing trade/decision price timestamp. Submission references are persisted
+through the existing durable prepare/update hooks, without another market-data
+request or any change to submission, verification, pause, risk or sizing rules.
+Snapshots explicitly leave the feed unspecified; never label them SIP/NBBO or
+executable depth without separate entitlement/provenance evidence.
+
+The report measures side-correct decision-to-fill price shortfall weighted by
+filled reference notional. Positive means worse (higher buy/lower sell price).
+This includes movement between decision and fill, not just spreads/fees, and a
+negative shortfall is NOT trading profit. Historical orders without quotes still
+have decision-price diagnostics; no historical spread is fabricated. Valid quote
+comparisons require positive uncrossed bid/ask, an aware timestamp no later than
+capture and at most 120 seconds old, matching decision price, and capture no later
+than original broker submission. Stale/mismatched quotes are reported separately.
+Reference-to-fill latency starts at the broker submission-reference capture,
+not the beginning of model inference. Missing fill timestamps stay missing.
+
+Initial read-only audit: 53 confirmed scoped orders, three legacy unscoped orders
+excluded, zero measured quote spreads. Actual commissions/fees remain unverified.
+Paper fills do not establish live impact, queue effects or real execution costs.
+Keep existing conservative cost scenarios until sufficient comparable fresh
+evidence matures; this report has no execution, release or qualification authority.
+Historical and forward validation still require the paired completed-session gate.
+
 ## Owner-authorized Paper policy and research panel
 
 The owner explicitly approved Entry as advisory in this chat on 2026-11-05.
