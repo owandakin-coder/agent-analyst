@@ -84,13 +84,14 @@ class TestMarginLeverageCeiling:
     max_gross_exposure ceiling must never be crossed regardless of how much
     buying_power the broker grants or how bullish the action vector is."""
 
-    def test_buying_power_above_cash_is_actually_deployed(self):
+    def test_buying_power_above_cash_is_actually_deployed(self, monkeypatch):
         """With no_margin=False, a margin account's buying_power (> cash)
         should be usable, not silently capped at raw cash. Per-order and
         per-ticker concentration caps are widened for this test alone so
         they can't mask the thing actually being isolated: whether
         available_cash is sourced from buying_power or from raw cash."""
         import live_trader as lt
+        monkeypatch.setattr(lt, "BUY_SIZING", "spread")  # "cap" would hit the exposure ceiling in both runs
 
         trader = _build_trader(initial_capital=100_000.0)
         prices = {"AAPL": 100.0, "MSFT": 200.0, "GOOGL": 150.0}

@@ -221,6 +221,11 @@ class Config:
         return float(self.get("live", "core_band", default=0.10))
 
     @property
+    def live_buy_sizing(self) -> str:
+        value = str(self.get("live", "buy_sizing", default="spread")).strip().lower()
+        return value if value in ("spread", "cap") else "spread"
+
+    @property
     def live_no_margin(self) -> bool:
         return bool(self.get("live", "no_margin", default=True))
 

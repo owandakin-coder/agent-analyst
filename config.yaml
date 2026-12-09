@@ -120,6 +120,12 @@ live:
   core_ticker: "SPY"
   core_weight: 0.50
   core_band: 0.10
+  # Buy sizing (OWNER DELEGATED 2026-12-09, Paper): "cap" fills a name up to
+  # max_concentration in one order (still limited by cash, gross room and the single
+  # order cap); "spread" is the old cash*action/universe step. Replay 2016-2026 with
+  # the core: CAGR 11.4 -> 13.0%, Sharpe 0.97 -> 1.03, max drawdown 20.6 -> 20.5%,
+  # better in both halves; past data, not a promise.
+  buy_sizing: "cap"
   buy_threshold: 0.08
   sell_threshold: -0.05
   max_concentration: 0.12

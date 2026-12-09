@@ -116,6 +116,7 @@ try:
     CORE_TICKER = _CFG.live_core_ticker
     CORE_WEIGHT = _CFG.live_core_weight
     CORE_BAND = _CFG.live_core_band
+    BUY_SIZING = _CFG.live_buy_sizing
     BROKER_STOPS = _CFG.live_broker_stops
     BROKER_STOP_PCT = _CFG.live_broker_stop_pct
     RESEARCH_AGENT_COUNT = _CFG.get("research_agents", "count", default=0)
@@ -147,6 +148,7 @@ except Exception:
     CORE_TICKER = "SPY"
     CORE_WEIGHT = 0.0
     CORE_BAND = 0.10
+    BUY_SIZING = "spread"
     BROKER_STOPS = False
     BROKER_STOP_PCT = 0.08
     NO_MARGIN = True
@@ -1190,6 +1192,8 @@ class LiveTrader:
             # trading_env.py; ראה שם להסבר המלא ולריצת walk-forward שהוכיחה
             # שצמצום סיכון לא השפיע על שום דבר עד לתיקון.
             budget = available_cash * act / self.num_stocks
+            if BUY_SIZING == "cap":
+                budget = available_cash
 
             # הגבל את התקציב כך שלא נחרוג מ-30%
             budget = min(
