@@ -5,7 +5,7 @@ select o.user_id,o.broker_connection_id,o.broker_account_id,o.broker_order_id,
        coalesce(o.payload->>'filled_qty',o.payload#>>'{payload,filled_qty}') as filled_qty,
        coalesce(o.payload->>'filled_avg_price',o.payload#>>'{payload,filled_avg_price}') as filled_avg_price,
        coalesce(o.payload->>'filled_at',o.payload#>>'{payload,filled_at}') as filled_at,
-       s.payload->'execution_reference' as execution_reference
+       s.payload as submission_event
 from public.broker_orders o
 left join lateral (
   select e.payload from public.broker_order_events e

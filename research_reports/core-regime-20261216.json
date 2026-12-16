@@ -1,0 +1,376 @@
+{
+  "source_sha256": "156d201646ee3a24598efaaab4c9a69dc0b7c3a9e77a52fcdc4ef63e9ca724ed",
+  "source_from": "1993-01-29",
+  "source_to": "2026-12-14",
+  "cost_stress": {
+    "10": {
+      "windows": {
+        "1994-2002": {
+          "core_static_spy_v1": {
+            "sessions": 2267,
+            "from": "1994-01-03",
+            "to": "2002-12-31",
+            "return_pct": 52.774372312305175,
+            "max_drawdown_pct": 26.94921307772543,
+            "annualized_vol_pct": 10.009173044811554,
+            "mean_exposure_pct": 49.84778100958266,
+            "estimated_costs_usd": 481.116034601123
+          },
+          "core_trend_cash_v1": {
+            "sessions": 2267,
+            "from": "1994-01-03",
+            "to": "2002-12-31",
+            "return_pct": 41.98682765658213,
+            "max_drawdown_pct": 15.631234572043573,
+            "annualized_vol_pct": 7.045871244479272,
+            "mean_exposure_pct": 34.321051329510475,
+            "estimated_costs_usd": 2029.2456327895404
+          }
+        },
+        "2003-2009": {
+          "core_static_spy_v1": {
+            "sessions": 1763,
+            "from": "2003-01-02",
+            "to": "2009-12-31",
+            "return_pct": 24.44966757856246,
+            "max_drawdown_pct": 31.817305556519404,
+            "annualized_vol_pct": 10.509070620923,
+            "mean_exposure_pct": 49.85248782395889,
+            "estimated_costs_usd": 419.98977688570096
+          },
+          "core_trend_cash_v1": {
+            "sessions": 1763,
+            "from": "2003-01-02",
+            "to": "2009-12-31",
+            "return_pct": 26.03121045434138,
+            "max_drawdown_pct": 9.584286395535402,
+            "annualized_vol_pct": 5.170474718450869,
+            "mean_exposure_pct": 35.4995457193738,
+            "estimated_costs_usd": 2418.181208694358
+          }
+        },
+        "2010-2018": {
+          "core_static_spy_v1": {
+            "sessions": 2264,
+            "from": "2010-01-04",
+            "to": "2018-12-31",
+            "return_pct": 66.47360641088235,
+            "max_drawdown_pct": 10.227946122905951,
+            "annualized_vol_pct": 7.299633060861055,
+            "mean_exposure_pct": 49.89656727860417,
+            "estimated_costs_usd": 573.2687777965842
+          },
+          "core_trend_cash_v1": {
+            "sessions": 2264,
+            "from": "2010-01-04",
+            "to": "2018-12-31",
+            "return_pct": 24.43232503442956,
+            "max_drawdown_pct": 11.5438754168121,
+            "annualized_vol_pct": 5.8443792870630284,
+            "mean_exposure_pct": 43.31468148998173,
+            "estimated_costs_usd": 3234.3699894087767
+          }
+        },
+        "2019-2024": {
+          "core_static_spy_v1": {
+            "sessions": 1510,
+            "from": "2019-01-02",
+            "to": "2024-12-31",
+            "return_pct": 66.31257686972438,
+            "max_drawdown_pct": 16.99024318880733,
+            "annualized_vol_pct": 9.229793249358837,
+            "mean_exposure_pct": 49.87872982992401,
+            "estimated_costs_usd": 807.6344547616566
+          },
+          "core_trend_cash_v1": {
+            "sessions": 1510,
+            "from": "2019-01-02",
+            "to": "2024-12-31",
+            "return_pct": 43.6920939296068,
+            "max_drawdown_pct": 9.39513976546803,
+            "annualized_vol_pct": 6.438961175331545,
+            "mean_exposure_pct": 39.258823052261356,
+            "estimated_costs_usd": 2495.312167188513
+          }
+        },
+        "2025+": {
+          "core_static_spy_v1": {
+            "sessions": 489,
+            "from": "2025-01-02",
+            "to": "2026-12-14",
+            "return_pct": 11.32568575831543,
+            "max_drawdown_pct": 10.182482494893396,
+            "annualized_vol_pct": 8.727172678342695,
+            "mean_exposure_pct": 49.89425854384476,
+            "estimated_costs_usd": 313.2988273592059
+          },
+          "core_trend_cash_v1": {
+            "sessions": 489,
+            "from": "2025-01-02",
+            "to": "2026-12-14",
+            "return_pct": 7.753424791257935,
+            "max_drawdown_pct": 5.11438545738031,
+            "annualized_vol_pct": 5.9318270612535455,
+            "mean_exposure_pct": 42.45394137322622,
+            "estimated_costs_usd": 943.8032778273955
+          }
+        }
+      },
+      "cost_bps_one_way": 10,
+      "qualified": false,
+      "execution_authority": false,
+      "limitations": [
+        "Fixed rule, no parameter optimization; later windows are retrospective, not new untouched data.",
+        "SPY adjusted opens, fractional simulated holdings, zero cash yield and estimated costs.",
+        "Weekly rebalancing with a hard 50% exposure cap can trim drift above the cap.",
+        "No actual broker execution, complete live voting replay or completed forward qualification."
+      ]
+    },
+    "20": {
+      "windows": {
+        "1994-2002": {
+          "core_static_spy_v1": {
+            "sessions": 2267,
+            "from": "1994-01-03",
+            "to": "2002-12-31",
+            "return_pct": 52.302488082915445,
+            "max_drawdown_pct": 27.004681978171575,
+            "annualized_vol_pct": 10.00854794936099,
+            "mean_exposure_pct": 49.84778100958266,
+            "estimated_costs_usd": 960.1693560833464
+          },
+          "core_trend_cash_v1": {
+            "sessions": 2267,
+            "from": "1994-01-03",
+            "to": "2002-12-31",
+            "return_pct": 39.861748537805155,
+            "max_drawdown_pct": 16.363089629256212,
+            "annualized_vol_pct": 7.053272545480779,
+            "mean_exposure_pct": 34.321051329510475,
+            "estimated_costs_usd": 4023.5226880236855
+          }
+        },
+        "2003-2009": {
+          "core_static_spy_v1": {
+            "sessions": 1763,
+            "from": "2003-01-02",
+            "to": "2009-12-31",
+            "return_pct": 24.16093236352563,
+            "max_drawdown_pct": 31.875571165436856,
+            "annualized_vol_pct": 10.507889351188403,
+            "mean_exposure_pct": 49.85248782395889,
+            "estimated_costs_usd": 835.9992911667018
+          },
+          "core_trend_cash_v1": {
+            "sessions": 1763,
+            "from": "2003-01-02",
+            "to": "2009-12-31",
+            "return_pct": 24.093134857327094,
+            "max_drawdown_pct": 10.04359813580673,
+            "annualized_vol_pct": 5.180216624182353,
+            "mean_exposure_pct": 35.4995457193738,
+            "estimated_costs_usd": 4723.655937650123
+          }
+        },
+        "2010-2018": {
+          "core_static_spy_v1": {
+            "sessions": 2264,
+            "from": "2010-01-04",
+            "to": "2018-12-31",
+            "return_pct": 66.09368117187577,
+            "max_drawdown_pct": 10.250155954853234,
+            "annualized_vol_pct": 7.29922393863803,
+            "mean_exposure_pct": 49.89656727860415,
+            "estimated_costs_usd": 1138.379396905462
+          },
+          "core_trend_cash_v1": {
+            "sessions": 2264,
+            "from": "2010-01-04",
+            "to": "2018-12-31",
+            "return_pct": 22.347184952231203,
+            "max_drawdown_pct": 12.174694806150843,
+            "annualized_vol_pct": 5.852414216867298,
+            "mean_exposure_pct": 43.31468148998173,
+            "estimated_costs_usd": 6215.100041106734
+          }
+        },
+        "2019-2024": {
+          "core_static_spy_v1": {
+            "sessions": 1510,
+            "from": "2019-01-02",
+            "to": "2024-12-31",
+            "return_pct": 65.98502420512997,
+            "max_drawdown_pct": 17.00192553726494,
+            "annualized_vol_pct": 9.229682558058046,
+            "mean_exposure_pct": 49.87872982992401,
+            "estimated_costs_usd": 1600.4663709448246
+          },
+          "core_trend_cash_v1": {
+            "sessions": 1510,
+            "from": "2019-01-02",
+            "to": "2024-12-31",
+            "return_pct": 42.31674634970703,
+            "max_drawdown_pct": 9.850724580333514,
+            "annualized_vol_pct": 6.444735398885346,
+            "mean_exposure_pct": 39.258823052261356,
+            "estimated_costs_usd": 4733.058909366364
+          }
+        },
+        "2025+": {
+          "core_static_spy_v1": {
+            "sessions": 489,
+            "from": "2025-01-02",
+            "to": "2026-12-14",
+            "return_pct": 11.2627065193019,
+            "max_drawdown_pct": 10.189155810776619,
+            "annualized_vol_pct": 8.726702496073361,
+            "mean_exposure_pct": 49.89425854384476,
+            "estimated_costs_usd": 620.0924118949606
+          },
+          "core_trend_cash_v1": {
+            "sessions": 489,
+            "from": "2025-01-02",
+            "to": "2026-12-14",
+            "return_pct": 7.444605246988867,
+            "max_drawdown_pct": 5.210987178847337,
+            "annualized_vol_pct": 5.927058837289688,
+            "mean_exposure_pct": 42.45394137322622,
+            "estimated_costs_usd": 1779.4164749689298
+          }
+        }
+      },
+      "cost_bps_one_way": 20,
+      "qualified": false,
+      "execution_authority": false,
+      "limitations": [
+        "Fixed rule, no parameter optimization; later windows are retrospective, not new untouched data.",
+        "SPY adjusted opens, fractional simulated holdings, zero cash yield and estimated costs.",
+        "Weekly rebalancing with a hard 50% exposure cap can trim drift above the cap.",
+        "No actual broker execution, complete live voting replay or completed forward qualification."
+      ]
+    },
+    "50": {
+      "windows": {
+        "1994-2002": {
+          "core_static_spy_v1": {
+            "sessions": 2267,
+            "from": "1994-01-03",
+            "to": "2002-12-31",
+            "return_pct": 50.89535809227741,
+            "max_drawdown_pct": 27.170776892296942,
+            "annualized_vol_pct": 10.00666857154551,
+            "mean_exposure_pct": 49.84778100958266,
+            "estimated_costs_usd": 2385.0380114862755
+          },
+          "core_trend_cash_v1": {
+            "sessions": 2267,
+            "from": "1994-01-03",
+            "to": "2002-12-31",
+            "return_pct": 33.675080451861476,
+            "max_drawdown_pct": 18.520872620363626,
+            "annualized_vol_pct": 7.081510792255289,
+            "mean_exposure_pct": 34.321051329510475,
+            "estimated_costs_usd": 9802.047746939827
+          }
+        },
+        "2003-2009": {
+          "core_static_spy_v1": {
+            "sessions": 1763,
+            "from": "2003-01-02",
+            "to": "2009-12-31",
+            "return_pct": 23.298650731589476,
+            "max_drawdown_pct": 32.049992965773946,
+            "annualized_vol_pct": 10.504343138443149,
+            "mean_exposure_pct": 49.85248782395889,
+            "estimated_costs_usd": 2060.439047816282
+          },
+          "core_trend_cash_v1": {
+            "sessions": 1763,
+            "from": "2003-01-02",
+            "to": "2009-12-31",
+            "return_pct": 18.455974249793993,
+            "max_drawdown_pct": 11.407562206610478,
+            "annualized_vol_pct": 5.220794402412575,
+            "mean_exposure_pct": 35.4995457193738,
+            "estimated_costs_usd": 11003.937775821156
+          }
+        },
+        "2010-2018": {
+          "core_static_spy_v1": {
+            "sessions": 2264,
+            "from": "2010-01-04",
+            "to": "2018-12-31",
+            "return_pct": 64.95883744374866,
+            "max_drawdown_pct": 10.31672907088199,
+            "annualized_vol_pct": 7.297994087503653,
+            "mean_exposure_pct": 49.89656727860415,
+            "estimated_costs_usd": 2785.640276230117
+          },
+          "core_trend_cash_v1": {
+            "sessions": 2264,
+            "from": "2010-01-04",
+            "to": "2018-12-31",
+            "return_pct": 16.29880436725162,
+            "max_drawdown_pct": 14.04026585060989,
+            "annualized_vol_pct": 5.8848581366797115,
+            "mean_exposure_pct": 43.31468148998173,
+            "estimated_costs_usd": 13782.76436762579
+          }
+        },
+        "2019-2024": {
+          "core_static_spy_v1": {
+            "sessions": 1510,
+            "from": "2019-01-02",
+            "to": "2024-12-31",
+            "return_pct": 65.00597462855721,
+            "max_drawdown_pct": 17.036916743774565,
+            "annualized_vol_pct": 9.229345391690757,
+            "mean_exposure_pct": 49.87872982992401,
+            "estimated_costs_usd": 3892.176438279913
+          },
+          "core_trend_cash_v1": {
+            "sessions": 1510,
+            "from": "2019-01-02",
+            "to": "2024-12-31",
+            "return_pct": 38.26922546726197,
+            "max_drawdown_pct": 11.203758955468345,
+            "annualized_vol_pct": 6.468341970024579,
+            "mean_exposure_pct": 39.258823052261356,
+            "estimated_costs_usd": 10093.96362683805
+          }
+        },
+        "2025+": {
+          "core_static_spy_v1": {
+            "sessions": 489,
+            "from": "2025-01-02",
+            "to": "2026-12-14",
+            "return_pct": 11.073945167498733,
+            "max_drawdown_pct": 10.209144056118157,
+            "annualized_vol_pct": 8.725286990996427,
+            "mean_exposure_pct": 49.89425854384476,
+            "estimated_costs_usd": 1502.446572631081
+          },
+          "core_trend_cash_v1": {
+            "sessions": 489,
+            "from": "2025-01-02",
+            "to": "2026-12-14",
+            "return_pct": 6.523259400554426,
+            "max_drawdown_pct": 5.500192974020212,
+            "annualized_vol_pct": 5.9191371312401575,
+            "mean_exposure_pct": 42.45394137322622,
+            "estimated_costs_usd": 3726.634209121621
+          }
+        }
+      },
+      "cost_bps_one_way": 50,
+      "qualified": false,
+      "execution_authority": false,
+      "limitations": [
+        "Fixed rule, no parameter optimization; later windows are retrospective, not new untouched data.",
+        "SPY adjusted opens, fractional simulated holdings, zero cash yield and estimated costs.",
+        "Weekly rebalancing with a hard 50% exposure cap can trim drift above the cap.",
+        "No actual broker execution, complete live voting replay or completed forward qualification."
+      ]
+    }
+  }
+}

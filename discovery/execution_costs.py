@@ -31,6 +31,18 @@ def reference(price, quote: dict, *, captured_at: str) -> dict:
             "feed": quote.get("quote_feed", "unspecified"), "scope": "paper_execution_diagnostic"}
 
 
+def submission_reference(event: dict | None) -> dict:
+    """Runtime updates wrap their immutable submission payload; direct events also exist."""
+    value = event
+    for _ in range(3):
+        if not isinstance(value, dict):
+            break
+        if isinstance(value.get("execution_reference"), dict):
+            return value["execution_reference"]
+        value = value.get("payload")
+    return {}
+
+
 def measure(row: dict) -> dict:
     qty, fill = confirmed_fill({"shares": row.get("quantity"), "filled_qty": row.get("filled_qty"),
                                 "filled_avg_price": row.get("filled_avg_price")})
@@ -45,7 +57,7 @@ def measure(row: dict) -> dict:
               "shortfall_bps": sign * (fill / decision - 1) * 10000,
               "quote_status": "missing_quote", "spread_bps": None, "fill_vs_mid_bps": None,
               "reference_to_fill_seconds": None}
-    ref = row.get("execution_reference") or {}
+    ref = row.get("execution_reference") or submission_reference(row.get("submission_event"))
     bid, ask = positive(ref.get("bid")), positive(ref.get("ask"))
     quote_time, captured = timestamp(ref.get("quote_timestamp")), timestamp(ref.get("captured_at"))
     filled = timestamp(row.get("filled_at"))

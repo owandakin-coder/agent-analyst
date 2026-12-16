@@ -36,14 +36,17 @@ def forward_comparison(rows: list[dict], now=None) -> dict:
                        if r.get("payload", {}).get("champion_id")})
     comparisons = []
     for version in versions:
-        for variant in VARIANTS[:2]:
-            scoped = [r for r in rows if r.get("strategy") in (variant, VARIANTS[2])
+        from discovery.core_regime import VARIANTS as CORE_VARIANTS
+        pairs = [(v, VARIANTS[2]) for v in VARIANTS[:2]] + [(CORE_VARIANTS[0], CORE_VARIANTS[1])]
+        for variant, reference in pairs:
+            scoped = [r for r in rows if r.get("strategy") in (variant, reference)
                       and r.get("payload", {}).get("champion_id") == version]
-            copied = [{**r, "strategy": "champion" if r["strategy"] == VARIANTS[2] else variant}
+            copied = [{**r, "strategy": "champion" if r["strategy"] == reference else variant}
                       for r in scoped]
             passed, report = forward_gate(copied, variant, version, now=now,
                                           minimum_sessions=20, require_benchmark=False)
             comparisons.append({"variant": variant, "comparison_base": version,
+                                "reference_strategy": reference,
                                 "comparison_passed": passed, **report})
     return {"qualified": False, "execution_authority": False,
             "purpose": "research review only; does not stage or release a model",

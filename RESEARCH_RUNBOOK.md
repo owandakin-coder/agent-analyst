@@ -421,3 +421,60 @@ Next priorities are broker quote/fill cost attribution and point-in-time earning
 filing event risk, once the necessary timestamped sources and entitlement are
 verified. No paid data subscription, new broker access or automatic literature-to-
 strategy execution is introduced by these research modules.
+
+
+## Profit review and core regime hypothesis (2026-12-16)
+
+The Paper review uses separate account scopes and broker snapshots. Latest equity
+2026-12-15: $87,825.59 vs first observed $91,928.80 (2026-10-16), -$4,103.21/-4.46%.
+The latest seven-calendar-day window changed -2.79%. This is not cashflow-adjusted
+strategy profit. Confirmed FIFO diagnostics cover 26 matched lots, gross -$985.82;
+three unscoped legacy orders and 80 sold shares without known opening cost basis
+remain excluded. No opening cost basis is invented.
+
+Execution-cost report correction: durable submit_requested events wrap the broker
+payload. The SQL now returns the original immutable event and the parser supports
+both direct and nested references without crossing user/order/request scope. The
+actual database review recovers seven measured quote spreads, with 53 older orders
+still missing quotes, instead of falsely reporting all 60 as missing. A regression
+covers both event envelopes. Observed IEX/unspecified-feed BBO is not NBBO, executable
+depth or a fee estimate; the small sample cannot replace conservative cost stress.
+
+`discovery.core_regime` adds two research-only weekly shadow ledgers, both capped
+at 50% exposure with the existing estimated costs and atomic scoped checkpoints:
+- core_trend_cash_v1: SPY when its last COMPLETE daily close is above its fixed
+  200-session mean; otherwise cash. No search over lookbacks or thresholds.
+- core_static_spy_v1: matched 50%-SPY reference under the same accounting/costs.
+
+Only dated, ordered, positive, complete history is accepted. Today's/future daily
+bars are excluded; missing/stale history produces no new observation. New ledgers
+start at their first real cycle, with initial costs and zero historical return
+credit. Existing experiment windows, production models, core allocation, tactical
+sizing, stops and pauses remain intact. These ledgers do not replay the actual
+owner's core rebalancing band or the rest of the account portfolio.
+
+`review-experiments` and daily governance include the new paired comparison using
+the existing completed XNYS-session gate. The report remains research-only and
+cannot stage, promote or authorize execution. A core comparison needs its own
+forward window; historical prices or previous experiments cannot fill it.
+
+Reproduce the fixed historical screen:
+`python -m discovery.core_regime_study --prices <dated-open-close.csv> --out <isolated-json>`.
+Use the same assumptions: prior close signal, following session open execution,
+weekly rebalance, 50% exposure ceiling, zero cash yield, fractional simulation,
+and one-way costs of 10/20/50bps. The fixed chronology includes 1994-2002,
+2003-2009, 2010-2018, 2019-2024 and 2025+. Later periods are retrospective screens,
+not a new untouched holdout; there is no fitted model/parameter optimization.
+
+The downloaded SPY adjusted history spans 1993-01-29 through 2026-12-14. The provider
+returned an all-missing final bar for 2026-12-15; it was explicitly truncated and
+recorded in provenance. No interior gap was filled or removed. Historical screens
+exclude that missing date and cannot be called current broker performance.
+In 2025+ at 10bps/side, trend/cash returned 7.75% vs matched static 11.33%, with
+max drawdown 5.11% vs 10.18%. Lower drawdown came with lower return; no profitability
+upgrade is claimed. Paper evidence is required before any policy adoption.
+
+Research references:
+https://mebfaber.com/2017/12/13/episode-86-quantitative-approach-tactical-asset-allocation/
+https://www.aqr.com/insights/research/journal-article/a-century-of-evidence-on-trend-following-investing
+These describe broader historical hypotheses, not proof of this system's edge.

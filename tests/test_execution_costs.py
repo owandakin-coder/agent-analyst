@@ -24,6 +24,16 @@ def test_sign_partial_fill_and_fresh_spread():
     assert b["reference_to_fill_seconds"] == 2
 
 
+def test_durable_submission_envelopes_recover_the_original_quote_reference():
+    r=order()
+    ref=r.pop("execution_reference")
+    direct={**r,"submission_event":{"execution_reference":ref}}
+    wrapped={**r,"submission_event":{"event_type":"submit_requested","payload":{"execution_reference":ref}}}
+    assert measure(direct) == measure(wrapped) == measure(order())
+    assert measure({**r,"submission_event":{"payload":{"payload":{"execution_reference":ref}}}})["quote_status"] == "measured"
+    assert measure({**r,"submission_event":{"payload":"invalid"}})["quote_status"] == "missing_quote"
+
+
 @pytest.mark.parametrize("field,value", [("filled_qty",0),("filled_qty",11),("filled_qty",float('nan')),
                                         ("filled_avg_price",None),("broker_order_id",None)])
 def test_no_fill_is_invented(field,value):
