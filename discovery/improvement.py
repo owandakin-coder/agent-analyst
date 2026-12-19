@@ -37,7 +37,8 @@ def forward_comparison(rows: list[dict], now=None) -> dict:
     comparisons = []
     for version in versions:
         from discovery.core_regime import VARIANTS as CORE_VARIANTS
-        pairs = [(v, VARIANTS[2]) for v in VARIANTS[:2]] + [(CORE_VARIANTS[0], CORE_VARIANTS[1])]
+        from discovery.turnover_buffer import VARIANTS as BUFFER_VARIANTS
+        pairs = [(v, VARIANTS[2]) for v in VARIANTS[:2]] + [(CORE_VARIANTS[0], CORE_VARIANTS[1]),(BUFFER_VARIANTS[0],BUFFER_VARIANTS[1])]
         for variant, reference in pairs:
             scoped = [r for r in rows if r.get("strategy") in (variant, reference)
                       and r.get("payload", {}).get("champion_id") == version]

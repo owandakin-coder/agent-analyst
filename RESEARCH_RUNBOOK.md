@@ -1,5 +1,44 @@
 # ATZMA evidence and release contract
 
+## Turnover-buffer hypothesis and session progress (2026-12-19)
+
+`discovery.turnover_buffer` registers lowvol_buffered_v1 and lowvol_reference_v2.
+Both use completed daily history, the same MA200/MA50 eligibility, 60-session
+volatility, 8% ex-ante volatility target, five target positions, 10% target/name,
+50% exposure ceiling, estimated costs and weekly rebalancing. The buffered arm
+retains eligible existing holdings within the top eight ranks, then fills from
+the best names. The reference always picks top five. One fixed rule is tested;
+there is no rank/lookback optimization or change to production exits/stops.
+
+The reference has a new ledger because both arms exclude today's daily bar.
+Never splice the older trend_lowvol_v1 window into this pair. Missing/stale
+holding history skips new observations rather than inventing an exit. Existing
+scope/lease/checkpoint rules apply, without additional market-data requests.
+Quantities are held between weekly rebalances subject to the shared hard cap.
+New first observations credit no historical return and have no execution authority.
+
+Reproduce with `python -m discovery.turnover_study --cache <trusted-cache> --out <json>`.
+The fifteen selected-current-universe snapshots through 2026-10-29 are pinned by
+file/hash in research_reports/turnover-buffer-20261219.json. Prior-history signals
+execute at the next open, with all 0/10/20/50bps one-way scenarios reported. These
+are retrospective screens with selection/survivorship/revision bias, not a new
+untouched holdout or complete broker/live-voting replay. No qualification follows.
+At 10bps, nominal dollar turnover fell 50.87%. In 2025+, return was 10.96% vs 6.40%
+and drawdown 10.85% vs 11.78%. In 2020-2021 it lagged (15.72% vs 17.96%). These
+mixed results merit bounded forward research, not automatic adoption.
+
+The paired XNYS gate now reports observation_progress below its qualification
+threshold: paired marks, completed intervals, remaining intervals and first/last
+sessions. Existing validation supplies the counters; same user/account/request,
+model, source, cost assumptions and regular-session checks remain mandatory.
+Qualification/promotion thresholds are unchanged. At Dec19 the older pair had
+9/20 completed intervals, core regime 2/20, and the new pair zero. Existing windows
+remain intact and only natural scheduled cycles can begin the new forward window.
+
+Research basis: https://www.aqr.com/Insights/Research/Working-Paper/Trading-Costs
+and https://www.nber.org/system/files/working_papers/w18709/w18709.pdf
+These motivate studying turnover/cost trade-offs, not profit claims for this system.
+
 ## Broker execution-cost evidence (2026-12-08)
 
 `python scripts/autonomous_ops.py review-execution-costs` reads one latest

@@ -100,7 +100,9 @@ def evaluate_shadows(state: dict, data: dict, prices: dict, champion_weights: di
     allocations.update(experiment_weights(data, prices))
     from discovery.core_regime import allocations as core_allocations, VARIANTS as CORE_VARIANTS
     allocations.update(core_allocations(data, prices, timestamp))
-    research_variants = VARIANTS + CORE_VARIANTS
+    from discovery.turnover_buffer import allocations as buffer_allocations, VARIANTS as BUFFER_VARIANTS
+    allocations.update(buffer_allocations(data, prices, timestamp, portfolios))
+    research_variants = VARIANTS + CORE_VARIANTS + BUFFER_VARIANTS
     allocations["champion"] = champion_weights
     # Same maximum exposure and cost assumptions for every comparator.
     if "SPY" in prices:
@@ -127,6 +129,8 @@ def evaluate_shadows(state: dict, data: dict, prices: dict, champion_weights: di
                            "rebalance": "weekly", "volatility_target": 0.08})
             if name in CORE_VARIANTS:
                 sample.update(volatility_target=None, signal="completed_daily_ma200", hypothesis="core_regime_v1")
+            if name in BUFFER_VARIANTS:
+                sample.update(hypothesis="turnover_buffer_v1", retention_rank=8 if name==BUFFER_VARIANTS[0] else 5)
         portfolios[name] = updated
         samples.append({"strategy": name, **sample})
     return portfolios, samples

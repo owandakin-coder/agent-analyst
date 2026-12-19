@@ -154,9 +154,12 @@ def forward_gate(rows: list[dict], strategy: str, champion_id: str, minimum_sess
         prior = accounts.setdefault(user, {}).get(day)
         if prior is None or timestamp > prior[0]:
             accounts[user][day] = (timestamp, {name: group[name][2] for name in group})
-    results = []
+    results, progress = [], []
     for days in accounts.values():
         ordered = [values for _, values in sorted(days.values(), key=lambda item: item[0])]
+        progress.append({"paired_daily_marks":len(ordered),"completed_return_intervals":max(0,len(ordered)-1),
+                         "remaining_intervals":max(0,minimum_sessions-max(0,len(ordered)-1)),
+                         "first_session":min(days),"last_session":max(days),"qualified":False})
         if len(ordered) < minimum_sessions + 1:
             continue
         metrics = {}
@@ -172,7 +175,8 @@ def forward_gate(rows: list[dict], strategy: str, champion_id: str, minimum_sess
                              "sharpe": statistics.mean(returns) / std * math.sqrt(252) if std > 1e-12 else 0}
         results.append({"sessions": len(ordered) - 1, "metrics": metrics})
     report = {"eligible_accounts": len(results), "minimum_completed_sessions": minimum_sessions, "source": "paired_forward_shadow",
-              "calendar": "XNYS", "schema_version": 2, "rejected_rows": rejected_rows, "accounts": results}
+              "calendar": "XNYS", "schema_version": 2, "rejected_rows": rejected_rows, "accounts": results,
+              "observation_progress":progress}
     if not results:
         return False, {**report, "reason": "Insufficient paired, completed forward sessions"}
     def median(name, metric):

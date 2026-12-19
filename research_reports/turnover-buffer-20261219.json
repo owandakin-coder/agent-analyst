@@ -1,0 +1,549 @@
+{
+  "symbols": [
+    "AAPL",
+    "AMZN",
+    "BAC",
+    "GOOGL",
+    "JNJ",
+    "JPM",
+    "META",
+    "MSFT",
+    "NVDA",
+    "SPY",
+    "TSLA",
+    "UNH",
+    "V",
+    "WMT",
+    "XOM"
+  ],
+  "source_latest": "2026-10-29",
+  "cost_stress": {
+    "0": {
+      "windows": {
+        "2016-2019": {
+          "lowvol_buffered_v1": {
+            "sessions": 978,
+            "from": "2016-02-12",
+            "to": "2019-12-31",
+            "return_pct": 39.19814278781617,
+            "max_drawdown_pct": 7.84221589833598,
+            "annualized_vol_pct": 6.1208472507428935,
+            "estimated_costs_usd": 0.0,
+            "mean_exposure_pct": 46.13693627105461
+          },
+          "lowvol_reference_v2": {
+            "sessions": 978,
+            "from": "2016-02-12",
+            "to": "2019-12-31",
+            "return_pct": 34.981264007334566,
+            "max_drawdown_pct": 8.551791863394243,
+            "annualized_vol_pct": 5.968958006523111,
+            "estimated_costs_usd": 0.0,
+            "mean_exposure_pct": 46.619798419678325
+          }
+        },
+        "2020-2021": {
+          "lowvol_buffered_v1": {
+            "sessions": 505,
+            "from": "2020-01-02",
+            "to": "2021-12-31",
+            "return_pct": 16.32864273126875,
+            "max_drawdown_pct": 12.294917674577988,
+            "annualized_vol_pct": 8.442241242886574,
+            "estimated_costs_usd": 0.0,
+            "mean_exposure_pct": 41.86638264746128
+          },
+          "lowvol_reference_v2": {
+            "sessions": 505,
+            "from": "2020-01-02",
+            "to": "2021-12-31",
+            "return_pct": 19.355037113395678,
+            "max_drawdown_pct": 12.810594856559554,
+            "annualized_vol_pct": 8.235573825751741,
+            "estimated_costs_usd": 0.0,
+            "mean_exposure_pct": 43.590762218598336
+          }
+        },
+        "2022-2024": {
+          "lowvol_buffered_v1": {
+            "sessions": 753,
+            "from": "2022-01-03",
+            "to": "2024-12-31",
+            "return_pct": 15.704379783354616,
+            "max_drawdown_pct": 7.9571428870143235,
+            "annualized_vol_pct": 6.512849604979974,
+            "estimated_costs_usd": 0.0,
+            "mean_exposure_pct": 43.79806403391569
+          },
+          "lowvol_reference_v2": {
+            "sessions": 753,
+            "from": "2022-01-03",
+            "to": "2024-12-31",
+            "return_pct": 12.485742146946976,
+            "max_drawdown_pct": 7.500045674557931,
+            "annualized_vol_pct": 6.484957304897268,
+            "estimated_costs_usd": 0.0,
+            "mean_exposure_pct": 44.184178610214694
+          }
+        },
+        "2025+": {
+          "lowvol_buffered_v1": {
+            "sessions": 458,
+            "from": "2025-01-02",
+            "to": "2026-10-29",
+            "return_pct": 11.555389312938914,
+            "max_drawdown_pct": 10.761438921296962,
+            "annualized_vol_pct": 6.722153966740567,
+            "estimated_costs_usd": 0.0,
+            "mean_exposure_pct": 46.39625450098006
+          },
+          "lowvol_reference_v2": {
+            "sessions": 458,
+            "from": "2025-01-02",
+            "to": "2026-10-29",
+            "return_pct": 7.726246082159216,
+            "max_drawdown_pct": 11.653800704649143,
+            "annualized_vol_pct": 6.755355944099682,
+            "estimated_costs_usd": 0.0,
+            "mean_exposure_pct": 46.46409517925666
+          }
+        }
+      },
+      "turnover_notional": {
+        "lowvol_buffered_v1": 4692014.082006976,
+        "lowvol_reference_v2": 9730799.357891135
+      },
+      "cost_bps_one_way": 0,
+      "qualified": false,
+      "execution_authority": false,
+      "limitations": [
+        "Selected-current-universe and revised adjusted-price bias remain.",
+        "Fixed top5 entry/top8 retention is one hypothesis; no parameter search was run.",
+        "Chronological later windows are retrospective, not new untouched data.",
+        "No complete live-voting, stops, broker rejections or actual-account replay."
+      ]
+    },
+    "10": {
+      "windows": {
+        "2016-2019": {
+          "lowvol_buffered_v1": {
+            "sessions": 978,
+            "from": "2016-02-12",
+            "to": "2019-12-31",
+            "return_pct": 37.578986792920844,
+            "max_drawdown_pct": 7.971718216880774,
+            "annualized_vol_pct": 6.123345930744393,
+            "estimated_costs_usd": 1399.3923572267636,
+            "mean_exposure_pct": 46.13693627105461
+          },
+          "lowvol_reference_v2": {
+            "sessions": 978,
+            "from": "2016-02-12",
+            "to": "2019-12-31",
+            "return_pct": 31.697696660951014,
+            "max_drawdown_pct": 9.08809665854614,
+            "annualized_vol_pct": 5.9694645393496195,
+            "estimated_costs_usd": 2946.3184096184964,
+            "mean_exposure_pct": 46.619798419678325
+          }
+        },
+        "2020-2021": {
+          "lowvol_buffered_v1": {
+            "sessions": 505,
+            "from": "2020-01-02",
+            "to": "2021-12-31",
+            "return_pct": 15.718697948647531,
+            "max_drawdown_pct": 12.38766903880677,
+            "annualized_vol_pct": 8.442247149485144,
+            "estimated_costs_usd": 748.1118773558228,
+            "mean_exposure_pct": 41.86638264746128
+          },
+          "lowvol_reference_v2": {
+            "sessions": 505,
+            "from": "2020-01-02",
+            "to": "2021-12-31",
+            "return_pct": 17.961004592134632,
+            "max_drawdown_pct": 12.953393716691131,
+            "annualized_vol_pct": 8.241956930955395,
+            "estimated_costs_usd": 1617.4534856006485,
+            "mean_exposure_pct": 43.590762218598336
+          }
+        },
+        "2022-2024": {
+          "lowvol_buffered_v1": {
+            "sessions": 753,
+            "from": "2022-01-03",
+            "to": "2024-12-31",
+            "return_pct": 14.679190609324987,
+            "max_drawdown_pct": 8.175653857411014,
+            "annualized_vol_pct": 6.517941531520655,
+            "estimated_costs_usd": 1430.1891024752517,
+            "mean_exposure_pct": 43.79806403391569
+          },
+          "lowvol_reference_v2": {
+            "sessions": 753,
+            "from": "2022-01-03",
+            "to": "2024-12-31",
+            "return_pct": 10.593901908829162,
+            "max_drawdown_pct": 8.123510207990158,
+            "annualized_vol_pct": 6.491108253200174,
+            "estimated_costs_usd": 2642.753852830273,
+            "mean_exposure_pct": 44.184178610214694
+          }
+        },
+        "2025+": {
+          "lowvol_buffered_v1": {
+            "sessions": 458,
+            "from": "2025-01-02",
+            "to": "2026-10-29",
+            "return_pct": 10.960007731172382,
+            "max_drawdown_pct": 10.853934222111494,
+            "annualized_vol_pct": 6.729525515322547,
+            "estimated_costs_usd": 969.393312649192,
+            "mean_exposure_pct": 46.39625450098006
+          },
+          "lowvol_reference_v2": {
+            "sessions": 458,
+            "from": "2025-01-02",
+            "to": "2026-10-29",
+            "return_pct": 6.3990468467309825,
+            "max_drawdown_pct": 11.777696660333447,
+            "annualized_vol_pct": 6.767008670863907,
+            "estimated_costs_usd": 2083.7859058302456,
+            "mean_exposure_pct": 46.46409517925666
+          }
+        }
+      },
+      "turnover_notional": {
+        "lowvol_buffered_v1": 4610772.670586313,
+        "lowvol_reference_v2": 9384815.8362061
+      },
+      "cost_bps_one_way": 10,
+      "qualified": false,
+      "execution_authority": false,
+      "limitations": [
+        "Selected-current-universe and revised adjusted-price bias remain.",
+        "Fixed top5 entry/top8 retention is one hypothesis; no parameter search was run.",
+        "Chronological later windows are retrospective, not new untouched data.",
+        "No complete live-voting, stops, broker rejections or actual-account replay."
+      ]
+    },
+    "20": {
+      "windows": {
+        "2016-2019": {
+          "lowvol_buffered_v1": {
+            "sessions": 978,
+            "from": "2016-02-12",
+            "to": "2019-12-31",
+            "return_pct": 35.97865911441185,
+            "max_drawdown_pct": 8.101086482688103,
+            "annualized_vol_pct": 6.126932140580223,
+            "estimated_costs_usd": 2780.883813353921,
+            "mean_exposure_pct": 46.13693627105461
+          },
+          "lowvol_reference_v2": {
+            "sessions": 978,
+            "from": "2016-02-12",
+            "to": "2019-12-31",
+            "return_pct": 28.494057400637285,
+            "max_drawdown_pct": 9.621287125044365,
+            "annualized_vol_pct": 5.972516705118529,
+            "estimated_costs_usd": 5816.220953634768,
+            "mean_exposure_pct": 46.61979841967832
+          }
+        },
+        "2020-2021": {
+          "lowvol_buffered_v1": {
+            "sessions": 505,
+            "from": "2020-01-02",
+            "to": "2021-12-31",
+            "return_pct": 15.11199292258334,
+            "max_drawdown_pct": 12.480350497990933,
+            "annualized_vol_pct": 8.442898005170843,
+            "estimated_costs_usd": 1474.277125827166,
+            "mean_exposure_pct": 41.86638264746128
+          },
+          "lowvol_reference_v2": {
+            "sessions": 505,
+            "from": "2020-01-02",
+            "to": "2021-12-31",
+            "return_pct": 16.58344503863205,
+            "max_drawdown_pct": 13.095970042244943,
+            "annualized_vol_pct": 8.250120928636004,
+            "estimated_costs_usd": 3135.8173852342798,
+            "mean_exposure_pct": 43.590762218598336
+          }
+        },
+        "2022-2024": {
+          "lowvol_buffered_v1": {
+            "sessions": 753,
+            "from": "2022-01-03",
+            "to": "2024-12-31",
+            "return_pct": 13.662981818522479,
+            "max_drawdown_pct": 8.393644293798296,
+            "annualized_vol_pct": 6.5241096388390085,
+            "estimated_costs_usd": 2798.113537371145,
+            "mean_exposure_pct": 43.79806403391569
+          },
+          "lowvol_reference_v2": {
+            "sessions": 753,
+            "from": "2022-01-03",
+            "to": "2024-12-31",
+            "return_pct": 8.733914613072379,
+            "max_drawdown_pct": 8.742769459435218,
+            "annualized_vol_pct": 6.499602136847904,
+            "estimated_costs_usd": 5049.055131853733,
+            "mean_exposure_pct": 44.184178610214694
+          }
+        },
+        "2025+": {
+          "lowvol_buffered_v1": {
+            "sessions": 458,
+            "from": "2025-01-02",
+            "to": "2026-10-29",
+            "return_pct": 10.367813420379534,
+            "max_drawdown_pct": 10.946353289648592,
+            "annualized_vol_pct": 6.7376682816394595,
+            "estimated_costs_usd": 1883.138621909654,
+            "mean_exposure_pct": 46.39625450098006
+          },
+          "lowvol_reference_v2": {
+            "sessions": 458,
+            "from": "2025-01-02",
+            "to": "2026-10-29",
+            "return_pct": 5.088288057650203,
+            "max_drawdown_pct": 11.901430663657287,
+            "annualized_vol_pct": 6.780600110121192,
+            "estimated_costs_usd": 3923.358422139301,
+            "mean_exposure_pct": 46.46409517925666
+          }
+        }
+      },
+      "turnover_notional": {
+        "lowvol_buffered_v1": 4531313.554067327,
+        "lowvol_reference_v2": 9054415.691806125
+      },
+      "cost_bps_one_way": 20,
+      "qualified": false,
+      "execution_authority": false,
+      "limitations": [
+        "Selected-current-universe and revised adjusted-price bias remain.",
+        "Fixed top5 entry/top8 retention is one hypothesis; no parameter search was run.",
+        "Chronological later windows are retrospective, not new untouched data.",
+        "No complete live-voting, stops, broker rejections or actual-account replay."
+      ]
+    },
+    "50": {
+      "windows": {
+        "2016-2019": {
+          "lowvol_buffered_v1": {
+            "sessions": 978,
+            "from": "2016-02-12",
+            "to": "2019-12-31",
+            "return_pct": 31.288428256317147,
+            "max_drawdown_pct": 8.87786811048582,
+            "annualized_vol_pct": 6.144184804268306,
+            "estimated_costs_usd": 6820.157163679688,
+            "mean_exposure_pct": 46.13693627105461
+          },
+          "lowvol_reference_v2": {
+            "sessions": 978,
+            "from": "2016-02-12",
+            "to": "2019-12-31",
+            "return_pct": 19.34322158564903,
+            "max_drawdown_pct": 11.202419692255805,
+            "annualized_vol_pct": 5.996866051927971,
+            "estimated_costs_usd": 13986.53546352417,
+            "mean_exposure_pct": 46.619798419678325
+          }
+        },
+        "2020-2021": {
+          "lowvol_buffered_v1": {
+            "sessions": 505,
+            "from": "2020-01-02",
+            "to": "2021-12-31",
+            "return_pct": 13.311079072861443,
+            "max_drawdown_pct": 12.757975863123416,
+            "annualized_vol_pct": 8.448710354755589,
+            "estimated_costs_usd": 3526.0074058303217,
+            "mean_exposure_pct": 41.86638264746128
+          },
+          "lowvol_reference_v2": {
+            "sessions": 505,
+            "from": "2020-01-02",
+            "to": "2021-12-31",
+            "return_pct": 12.547573883706242,
+            "max_drawdown_pct": 13.522367466370477,
+            "annualized_vol_pct": 8.285214511164327,
+            "estimated_costs_usd": 7141.593640608324,
+            "mean_exposure_pct": 43.590762218598336
+          }
+        },
+        "2022-2024": {
+          "lowvol_buffered_v1": {
+            "sessions": 753,
+            "from": "2022-01-03",
+            "to": "2024-12-31",
+            "return_pct": 10.667248374146322,
+            "max_drawdown_pct": 9.17878880040044,
+            "annualized_vol_pct": 6.549032348124693,
+            "estimated_costs_usd": 6548.891864059544,
+            "mean_exposure_pct": 43.79806403391569
+          },
+          "lowvol_reference_v2": {
+            "sessions": 753,
+            "from": "2022-01-03",
+            "to": "2024-12-31",
+            "return_pct": 3.3394398781308565,
+            "max_drawdown_pct": 10.57560152185112,
+            "annualized_vol_pct": 6.539011801172159,
+            "estimated_costs_usd": 11005.3516417569,
+            "mean_exposure_pct": 44.184178610214694
+          }
+        },
+        "2025+": {
+          "lowvol_buffered_v1": {
+            "sessions": 458,
+            "from": "2025-01-02",
+            "to": "2026-10-29",
+            "return_pct": 8.610147905166787,
+            "max_drawdown_pct": 11.223153792367002,
+            "annualized_vol_pct": 6.766688751370803,
+            "estimated_costs_usd": 4314.0861393958,
+            "mean_exposure_pct": 46.39625450098006
+          },
+          "lowvol_reference_v2": {
+            "sessions": 458,
+            "from": "2025-01-02",
+            "to": "2026-10-29",
+            "return_pct": 1.252557212690908,
+            "max_drawdown_pct": 12.271663404681476,
+            "annualized_vol_pct": 6.832863725141672,
+            "estimated_costs_usd": 8184.0219496541395,
+            "mean_exposure_pct": 46.464095179256645
+          }
+        }
+      },
+      "turnover_notional": {
+        "lowvol_buffered_v1": 4303270.647230077,
+        "lowvol_reference_v2": 8149240.224921767
+      },
+      "cost_bps_one_way": 50,
+      "qualified": false,
+      "execution_authority": false,
+      "limitations": [
+        "Selected-current-universe and revised adjusted-price bias remain.",
+        "Fixed top5 entry/top8 retention is one hypothesis; no parameter search was run.",
+        "Chronological later windows are retrospective, not new untouched data.",
+        "No complete live-voting, stops, broker rejections or actual-account replay."
+      ]
+    }
+  },
+  "data_snapshots": {
+    "AAPL": {
+      "file": "AAPL_2015-01-01_2026-10-30.pkl",
+      "sha256": "e04ec338d57e5c19a8844254ce5f8c005f20500f54ca0273f660f5c82599b83f",
+      "rows": 2895,
+      "from": "2015-04-28",
+      "to": "2026-10-29"
+    },
+    "AMZN": {
+      "file": "AMZN_2015-01-01_2026-10-30.pkl",
+      "sha256": "6f32cc8b4453aefbe2873ae0c7d0e82049ac84a5b95543cf7f797199600a2735",
+      "rows": 2895,
+      "from": "2015-04-28",
+      "to": "2026-10-29"
+    },
+    "BAC": {
+      "file": "BAC_2015-01-01_2026-10-30.pkl",
+      "sha256": "3d3b5fad22eeeeb633490a0e8f6a6503e454795a576447f850f0482a65bdd1e7",
+      "rows": 2895,
+      "from": "2015-04-28",
+      "to": "2026-10-29"
+    },
+    "GOOGL": {
+      "file": "GOOGL_2015-01-01_2026-10-30.pkl",
+      "sha256": "b2df5363e5c07afdad232c9cc29d354c2e45d761a8122f38b74438886970896c",
+      "rows": 2895,
+      "from": "2015-04-28",
+      "to": "2026-10-29"
+    },
+    "JNJ": {
+      "file": "JNJ_2015-01-01_2026-10-30.pkl",
+      "sha256": "c175b36344e69b1291364ba42e79ce3ce56c1a93e08d3319602b6d5a38d11cbd",
+      "rows": 2895,
+      "from": "2015-04-28",
+      "to": "2026-10-29"
+    },
+    "JPM": {
+      "file": "JPM_2015-01-01_2026-10-30.pkl",
+      "sha256": "907e68e76096e948f87b792bac3e036ba4968f2c5471a97afd6a910f9467e34e",
+      "rows": 2895,
+      "from": "2015-04-28",
+      "to": "2026-10-29"
+    },
+    "META": {
+      "file": "META_2015-01-01_2026-10-30.pkl",
+      "sha256": "38d4ac125265d6f24613b140652bf04a0028c693990cbb56a170fa93b1838b3a",
+      "rows": 2895,
+      "from": "2015-04-28",
+      "to": "2026-10-29"
+    },
+    "MSFT": {
+      "file": "MSFT_2015-01-01_2026-10-30.pkl",
+      "sha256": "f25d097881da6887a28e3229ec4c748b18c30f0364a5b1043a38c3d791f7db17",
+      "rows": 2895,
+      "from": "2015-04-28",
+      "to": "2026-10-29"
+    },
+    "NVDA": {
+      "file": "NVDA_2015-01-01_2026-10-30.pkl",
+      "sha256": "c2bcc8553957ce1612e77d265ad7a6925fc46c88297df5a949b638d03da19b25",
+      "rows": 2895,
+      "from": "2015-04-28",
+      "to": "2026-10-29"
+    },
+    "SPY": {
+      "file": "SPY_2015-01-01_2026-10-30.pkl",
+      "sha256": "ede1eafb14e52583f8eff0f4fed07922a041e34cc15e0b0ba96e528047213e53",
+      "rows": 2895,
+      "from": "2015-04-28",
+      "to": "2026-10-29"
+    },
+    "TSLA": {
+      "file": "TSLA_2015-01-01_2026-10-30.pkl",
+      "sha256": "03b124d577c4c48ce5df08c6416e716b7fb30f6afd280e1b2fd78539e96671eb",
+      "rows": 2895,
+      "from": "2015-04-28",
+      "to": "2026-10-29"
+    },
+    "UNH": {
+      "file": "UNH_2015-01-01_2026-10-30.pkl",
+      "sha256": "60878b5dcbaf6914548ff56ec9d734471f1f5479bed144f2f2f200acb46d8049",
+      "rows": 2895,
+      "from": "2015-04-28",
+      "to": "2026-10-29"
+    },
+    "V": {
+      "file": "V_2015-01-01_2026-10-30.pkl",
+      "sha256": "ee1df5df3e51bc590fefd48de30da7e4117ca15e0867991e26d1866855623f63",
+      "rows": 2895,
+      "from": "2015-04-28",
+      "to": "2026-10-29"
+    },
+    "WMT": {
+      "file": "WMT_2015-01-01_2026-10-30.pkl",
+      "sha256": "e59669670e9cc009cc906447873f0fee608eef070f82e1aa8a30a6e38db88194",
+      "rows": 2895,
+      "from": "2015-04-28",
+      "to": "2026-10-29"
+    },
+    "XOM": {
+      "file": "XOM_2015-01-01_2026-10-30.pkl",
+      "sha256": "46de20055ed6f8199666fb17226ae9978e4ccc92c28fb285de06b3e85f84784c",
+      "rows": 2895,
+      "from": "2015-04-28",
+      "to": "2026-10-29"
+    }
+  }
+}

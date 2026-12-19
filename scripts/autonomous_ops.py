@@ -51,7 +51,8 @@ def main() -> None:
         from discovery.improvement import forward_comparison
         rows = query("select user_id,broker_account_id,execution_request_id,strategy,observed_at,equity,payload "
                      "from public.research_observations where strategy in "
-                     "('trend_momentum_v1','trend_lowvol_v1','spy_risk_budget_v1','core_trend_cash_v1','core_static_spy_v1') order by observed_at")
+                     "('trend_momentum_v1','trend_lowvol_v1','spy_risk_budget_v1','core_trend_cash_v1','core_static_spy_v1',"
+                     "'lowvol_buffered_v1','lowvol_reference_v2') order by observed_at")
         print(json.dumps(forward_comparison(rows), indent=2, allow_nan=False))
     elif args.action == "review-execution-costs":
         import sys
