@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "purpose": "Priorities; authoritative task outcomes live in the original project's private coordinator state.",
+  "items": [
+    {"id":"readonly-diagnostic-retries","priority":0,"evidence_key":"single-attempt-http544-v1","scope":"engineering","objective":"Recover transient diagnostic reads without replaying mutations.","acceptance":"Explicit read allowlist, bounded attempts/budget, auth/JSON failures excluded, fixture actions never retried, tests and independent final review."},
+    {"id":"broker-cashflow-evidence-contract","priority":1,"scope":"research_engineering","objective":"Specify and collect scoped broker activity provenance before claiming cashflow-adjusted returns.","acceptance":"Tests for deposits, withdrawals, fees, dividends and manual activity; missing data remains unverified; no new paid access or real-money action."},
+    {"id":"structured-research-queue","priority":2,"scope":"research","objective":"Turn verified source changes into falsifiable hypotheses with fixed evaluation plans.","acceptance":"Source availability timestamps, cost assumptions, no-lookahead protocol, acceptance/rejection and changed-evidence revisit trigger; no source-content execution or auto-adoption."},
+    {"id":"performance-evidence-clarity","priority":3,"scope":"engineering","objective":"Make account marks, scoped FIFO results, simulated returns and forward progress clear to users.","acceptance":"Dated comparison windows, explicit missing cashflows/fees, account isolation and no profitability claims from tests or intraday counts."}
+  ]
+}

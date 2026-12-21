@@ -1,5 +1,26 @@
 # ATZMA evidence and release contract
 
+## Autonomous engineering team (owner instruction 2026-12-21)
+
+Follow AGENTS.md and AUTONOMOUS_DEVELOPMENT.md for recurring project improvement.
+The existing ATZMA local heartbeat is the sole development activation mechanism:
+15-minute monitoring and one bounded improvement when due every four hours. The
+configured app/computer and tools must be available; chat agents are not perpetual
+processes. Existing GitHub runtime scheduling is independent.
+
+Use two independent consulting reviewers and one implementation coordinator, a
+single explicit original-project state path and fresh run owner, atomic local
+state, renewable lease and evidence-based crash reconciliation. Never steal an
+expired claim. Preserve existing research windows and the dirty user checkout.
+Record exact final diff, independent approvals, tests, commit, head lease and CI
+before marking a task complete. A resumed development automation is never
+permission to resume a Paper pause, reset a risk stop or enable real-money trading.
+
+The first small repair adds bounded retries only for the explicit read diagnostics
+in scripts/read_query.py. Verify-* SQL fixtures and every mutation remain excluded.
+The local private ledger records actual outcomes; autonomy/backlog.json records
+priorities, not claims that any task is already complete or a financial edge exists.
+
 ## Turnover-buffer hypothesis and session progress (2026-12-19)
 
 `discovery.turnover_buffer` registers lowvol_buffered_v1 and lowvol_reference_v2.

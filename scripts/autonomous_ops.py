@@ -6,11 +6,13 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import urllib.request
 
 from dotenv import dotenv_values
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 PROJECT = "sofowpweliticltlbxrj"
 
 
@@ -33,8 +35,8 @@ def main() -> None:
             headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
             method="POST",
         )
-        with urllib.request.urlopen(request, timeout=45) as response:
-            return json.load(response)
+        from scripts.read_query import read_query
+        return read_query(request, args.action)
 
     if args.action == "deploy-db":
         sql = "\n".join(path.read_text(encoding="utf-8") for path in sorted((ROOT / "supabase/migrations").glob("*.sql")) if path.name >= "20261015")
