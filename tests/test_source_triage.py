@@ -34,7 +34,9 @@ def test_new_digest_supersedes_pending_but_preserves_its_history(tmp_path):
     rows = stored(tmp_path)["items"]
     assert rows[0]["id"] == old_id and rows[0]["status"] == "superseded"
     assert rows[0]["superseded_by"] == rows[1]["id"]
-    assert triage.sync(tmp_path, snapshot())["added"] == 0
+    with pytest.raises(ValueError, match="backwards"):
+        triage.sync(tmp_path, snapshot())
+    assert triage.sync(tmp_path, snapshot(stamp="2026-12-03T12:00:00Z"))["added"] == 0
 
 
 @pytest.mark.parametrize("decision", ["rejected", "investigate"])
@@ -124,3 +126,67 @@ def test_cli_report_and_decision_are_usable_without_network(tmp_path):
     assert result.returncode == 0
     assert json.loads(result.stdout)["status_counts"]["rejected"] == 1
     assert stored(tmp_path)["items"][0]["review"]["reason"] == "No relevant semantic change"
+
+@pytest.mark.parametrize('original_status', ['pending_review', 'rejected', 'investigate'])
+def test_fresh_reversion_withdraws_stale_pending_without_reopening(tmp_path, original_status):
+    a = triage.sync(tmp_path, snapshot())['pending'][0]['id']
+    if original_status != 'pending_review':
+        triage.decide(tmp_path, a, original_status, 'Immutable review')
+    triage.sync(tmp_path, snapshot('b' * 64, '2026-12-02T12:00:00Z'))
+    original = stored(tmp_path)['items'][0]
+    result = triage.sync(tmp_path, snapshot(stamp='2026-12-03T12:00:00Z'))
+    assert result['added'] == 0 and result['withdrawn'] == 1
+    assert result['pending'] == []
+    rows = stored(tmp_path)['items']
+    assert rows[0] == original
+    assert rows[1]['status'] == 'withdrawn'
+    assert rows[1]['withdrawal'] == {'observed_id': a, 'observed_at': '2026-12-03T12:00:00+00:00'}
+    before = (tmp_path / 'source_triage.json').read_bytes()
+    assert triage.sync(tmp_path, snapshot(stamp='2026-12-04T12:00:00Z'))['withdrawn'] == 0
+    assert (tmp_path / 'source_triage.json').read_bytes() == before
+    with pytest.raises(ValueError, match='backwards'):
+        triage.sync(tmp_path, snapshot('c' * 64, '2026-12-02T18:00:00Z'))
+    assert (tmp_path / 'source_triage.json').read_bytes() == before
+    assert triage.sync(tmp_path, snapshot('c' * 64, '2026-12-04T12:00:00Z'))['added'] == 1
+
+
+@pytest.mark.parametrize('bad', ['missing', 'self', 'cross_source', 'old_time', 'future_time', 'no_time'])
+def test_invalid_withdrawal_fails_without_rewriting(tmp_path, bad):
+    triage.sync(tmp_path, snapshot())
+    triage.sync(tmp_path, snapshot('b' * 64, '2026-12-02T12:00:00Z'))
+    triage.sync(tmp_path, snapshot(stamp='2026-12-03T12:00:00Z'))
+    data = stored(tmp_path)
+    row = data['items'][1]
+    if bad == 'missing': row['withdrawal']['observed_id'] = 'unknown'
+    if bad == 'self': row['withdrawal']['observed_id'] = row['id']
+    if bad == 'cross_source':
+        other = 'probability_calibration'
+        triage.sync(tmp_path, {other: {'url': source_watch.SOURCES[other], 'sha256': 'd' * 64, 'checked_at': '2026-12-01T12:00:00Z'}})
+        data['items'].append(stored(tmp_path)['items'][-1])
+        row['withdrawal']['observed_id'] = data['items'][-1]['id']
+    if bad == 'old_time': row['withdrawal']['observed_at'] = '2026-12-01T12:00:00Z'
+    if bad == 'future_time': row['withdrawal']['observed_at'] = '2999-01-01T12:00:00Z'
+    if bad == 'no_time': row['withdrawal'].pop('observed_at')
+    path = tmp_path / 'source_triage.json'
+    path.write_text(json.dumps(data))
+    before = path.read_bytes()
+    with pytest.raises(ValueError): triage.sync(tmp_path, {})
+    assert path.read_bytes() == before
+
+
+def test_failed_fetch_cannot_withdraw_and_atomic_reversion_can_recover(tmp_path, monkeypatch):
+    source_watch.watch(tmp_path, lambda url: b'a')
+    source_watch.watch(tmp_path, lambda url: b'b')
+    before = (tmp_path / 'source_triage.json').read_bytes()
+    def broken(url): raise OSError('offline')
+    assert source_watch.watch(tmp_path, broken)['triage']['withdrawn'] == 0
+    assert (tmp_path / 'source_triage.json').read_bytes() == before
+    replace = triage.os.replace
+    def interrupted(*args): raise OSError('interrupted')
+    monkeypatch.setattr(triage.os, 'replace', interrupted)
+    with pytest.raises(OSError): source_watch.watch(tmp_path, lambda url: b'a')
+    assert (tmp_path / 'source_triage.json').read_bytes() == before
+    monkeypatch.setattr(triage.os, 'replace', replace)
+    result = source_watch.watch(tmp_path, lambda url: b'a')
+    assert result['triage']['withdrawn'] == 3 and result['triage']['pending'] == []
+    assert triage.sync(tmp_path, {})['pending'] == []

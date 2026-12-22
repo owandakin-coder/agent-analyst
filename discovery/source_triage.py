@@ -19,7 +19,7 @@ QUESTIONS = {
     "probability_calibration": "Does this change justify reviewing forecast calibration diagnostics?",
     "statistical_finance_research": "Is there a relevant falsifiable method worth a separately reviewed research plan?",
 }
-STATUSES = {"pending_review", "superseded", "rejected", "investigate"}
+STATUSES = {"pending_review", "superseded", "withdrawn", "rejected", "investigate"}
 
 
 def _stamp(value):
@@ -79,6 +79,16 @@ def _read(root):
                 raise ValueError("Missing terminal source review")
     by_id = {item["id"]: item for item in data["items"]}
     for item in data["items"]:
+        if item["status"] == "withdrawn":
+            withdrawal = item.get("withdrawal")
+            if not isinstance(withdrawal, dict):
+                raise ValueError("Missing source withdrawal observation")
+            target = by_id.get(withdrawal.get("observed_id"))
+            observed = _stamp(withdrawal.get("observed_at"))
+            if (not target or target["source"] != item["source"] or target["id"] == item["id"]
+                    or observed < max(_stamp(item["observed_at"]), _stamp(target["observed_at"]))
+                    or observed > datetime.now(timezone.utc)):
+                raise ValueError("Invalid source withdrawal observation")
         if item["status"] == "superseded":
             successor = by_id.get(item.get("superseded_by"))
             if (not successor or successor["source"] != item["source"] or successor["id"] == item["id"]
@@ -123,11 +133,28 @@ def sync(root: Path, successful_snapshots: dict):
     # Validate the complete batch before mutating any in-memory item.
     snapshots = [(source, *_snapshot(source, row)) for source, row in successful_snapshots.items()]
     ids = {item["id"] for item in data["items"]}
-    added = 0
+    added, withdrawn = 0, 0
     for source, digest, observed in snapshots:
         identity = _identity(source, digest)
+        source_items = [item for item in data["items"] if item["source"] == source]
+        changes_pending = any(item["status"] == "pending_review" and item["id"] != identity for item in source_items)
+        if identity not in ids or changes_pending:
+            committed_times = [_stamp(item["observed_at"]) for item in source_items]
+            committed_times.extend(_stamp(item["withdrawal"]["observed_at"])
+                                   for item in source_items if item["status"] == "withdrawn")
+            if committed_times and _stamp(observed) < max(committed_times):
+                raise ValueError("Source observation moved backwards")
         if identity in ids:
-            continue  # Includes rejected and previously superseded fingerprints.
+            # A fresh reversion must not leave a different, no-longer-current
+            # fingerprint actionable. Keep the known item's decision immutable.
+            target = next(item for item in data["items"] if item["id"] == identity)
+            for item in data["items"]:
+                if item["source"] == source and item["status"] == "pending_review" and item["id"] != identity:
+                    if _stamp(observed) < max(_stamp(item["observed_at"]), _stamp(target["observed_at"])):
+                        raise ValueError("Source observation moved backwards")
+                    item.update(status="withdrawn", withdrawal={"observed_id": identity, "observed_at": observed})
+                    withdrawn += 1
+            continue  # Never reopen rejected or previously superseded fingerprints.
         for item in data["items"]:
             if item["source"] == source and item["status"] == "pending_review":
                 if _stamp(observed) < _stamp(item["observed_at"]):
@@ -138,9 +165,9 @@ def sync(root: Path, successful_snapshots: dict):
             "review_question": QUESTIONS[source], "status": "pending_review", "experiment_plan": None})
         ids.add(identity)
         added += 1
-    if added:
+    if added or withdrawn:
         _save(root, data)
-    return {**_summary(data), "added": added}
+    return {**_summary(data), "added": added, "withdrawn": withdrawn}
 
 
 def decide(root: Path, identity: str, decision: str, reason: str):

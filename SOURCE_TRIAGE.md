@@ -28,6 +28,18 @@ rejection and supersession. A new hash supersedes an unread pending item with a
 link to the new item; old items and terminal review reasons remain in history.
 Pending work is bounded to one item per source; retained history is not pruned.
 
+A fresh successful observation of a previously known digest withdraws any different
+pending item for that source. The withdrawn item records the observed identity and
+observation time; this evidence reference is separate from forward supersession
+links. Prior review decisions remain unchanged and known digests are never reopened.
+Stale reversion timestamps fail visibly. Failed fetches cannot withdraw work, and
+repeated observations without a transition do not rewrite the queue. This prevents
+an A-to-B-to-A source reversion from leaving B incorrectly actionable; it does not
+establish the semantic value of either version or authorize an experiment.
+New mutations must not predate the source's committed item/withdrawal observations;
+human review timestamps do not set this watermark. Unchanged fetch times are not
+all retained, so this is not a complete chronological observation ledger.
+
 Review the actual source evidence before deciding whether it deserves more work.
 The report exposes pending IDs, known URLs/questions and status counts. From a
 serialized checkout of the archive memory, the offline reviewer interface is:
