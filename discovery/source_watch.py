@@ -23,19 +23,24 @@ def watch(root: Path, fetch=None) -> dict:
     fetch = fetch or download
     path = root / "source_watch.json"
     previous = json.loads(path.read_text()) if path.exists() else {}
-    current, changes, failures = {}, [], []
+    current, changes, failures, successful = {}, [], [], {}
     for name, url in SOURCES.items():
         try:
             data = fetch(url)
             sha = hashlib.sha256(data).hexdigest()
             current[name] = {"url": url, "sha256": sha, "checked_at": datetime.now(timezone.utc).isoformat()}
+            successful[name] = current[name]
             if previous.get(name, {}).get("sha256") != sha:
                 changes.append(name)
         except Exception as exc:
             failures.append({"source": name, "error_type": type(exc).__name__})
             if name in previous:
                 current[name] = previous[name]
+    from discovery.source_triage import sync
+    # Reconcile every success, not just changed hashes, so interrupted intake can
+    # recover. Failed fetches retain prior watch rows but never freshen triage.
+    triage = sync(root, successful)
     root.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(current, indent=2), encoding="utf-8")
-    return {"changed_sources": changes, "failures": failures, "source_content_is_untrusted": True,
+    return {"changed_sources": changes, "failures": failures, "triage": triage, "source_content_is_untrusted": True,
             "automatic_code_or_strategy_changes": False}
