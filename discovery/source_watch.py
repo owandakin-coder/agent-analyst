@@ -2,7 +2,9 @@
 from datetime import datetime, timezone
 import hashlib
 import json
+import os
 from pathlib import Path
+import tempfile
 import urllib.request
 
 SOURCES = {
@@ -10,6 +12,23 @@ SOURCES = {
     "probability_calibration": "https://scikit-learn.org/stable/modules/calibration.html",
     "statistical_finance_research": "https://rss.arxiv.org/rss/q-fin.ST",
 }
+
+
+def _save_snapshot(path: Path, snapshot: dict):
+    """Replace one snapshot under the existing single-writer archive contract."""
+    text = json.dumps(snapshot, indent=2, allow_nan=False)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False) as handle:
+            temp = Path(handle.name)
+            handle.write(text)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temp, path)
+    finally:
+        if temp is not None:
+            temp.unlink(missing_ok=True)
 
 
 def watch(root: Path, fetch=None) -> dict:
@@ -22,7 +41,9 @@ def watch(root: Path, fetch=None) -> dict:
         return data
     fetch = fetch or download
     path = root / "source_watch.json"
-    previous = json.loads(path.read_text()) if path.exists() else {}
+    previous = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    if not isinstance(previous, dict) or any(not isinstance(row, dict) for row in previous.values()):
+        raise ValueError("Invalid source watch snapshot structure")
     current, changes, failures, successful = {}, [], [], {}
     for name, url in SOURCES.items():
         try:
@@ -40,7 +61,6 @@ def watch(root: Path, fetch=None) -> dict:
     # Reconcile every success, not just changed hashes, so interrupted intake can
     # recover. Failed fetches retain prior watch rows but never freshen triage.
     triage = sync(root, successful)
-    root.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(current, indent=2), encoding="utf-8")
+    _save_snapshot(path, current)
     return {"changed_sources": changes, "failures": failures, "triage": triage, "source_content_is_untrusted": True,
             "automatic_code_or_strategy_changes": False}

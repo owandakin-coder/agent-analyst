@@ -53,3 +53,15 @@ file replacement preserves the previous queue if writing fails; malformed state
 fails visibly instead of resetting history. A future schema/registry change needs
 explicit migration, not silent discard. The live Paper strategy and its existing
 forward windows are unchanged.
+
+The watch snapshot now also uses same-directory temporary-file replacement after
+serialization, flush and file fsync. This replaces the previous direct truncating
+write, whose partial-write failure mode was reproduced with an injected failure;
+no production corruption incident is claimed. A failed watch replacement preserves
+its previous bytes (or leaves no destination on a first write), cleans the temporary
+file and fails visibly. Triage may already have advanced: these are two independently
+replaced files, not a cross-file transaction. The next successful identical fetch
+repairs the watch without duplicating triage IDs or losing review decisions.
+This does not guarantee directory/power-loss durability or add multi-writer locks.
+Malformed JSON or non-object root/row structures are rejected before any fetching
+or triage mutation; existing malformed snapshots are never silently reset.
