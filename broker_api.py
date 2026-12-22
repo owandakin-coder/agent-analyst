@@ -861,20 +861,49 @@ class AlpacaBrokerAPI:
             frames[ticker] = frame[["Open", "High", "Low", "Close", "Volume"]]
         return frames
 
-    def get_fill_activities(self, after: str) -> list[dict]:
-        """Every execution the broker recorded since `after` (YYYY-MM-DD), oldest first."""
+    def get_fill_activities(self, after: str, *, max_pages: int = 100) -> list[dict]:
+        """Fetch complete FILL history or raise; the page budget is not a network deadline."""
+        if type(max_pages) is not int or not 1 <= max_pages <= 100:
+            raise ValueError("Fill history page budget must be an integer from 1 to 100")
         fills: list[dict] = []
         token = None
-        while True:
+        seen: dict[str, str] = {}
+        cursors: set[str] = set()
+        for _ in range(max_pages):
             params = {"after": after, "direction": "asc", "page_size": 100}
             if token:
                 params["page_token"] = token
             page = self._call_with_retry("fill_activities", self._trading.get,
-                                         "/account/activities/FILL", params) or []
-            fills.extend(page)
+                                         "/account/activities/FILL", params)
+            if not isinstance(page, list) or len(page) > 100:
+                raise ValueError("Invalid fill history page; history is incomplete")
+            added = 0
+            for row in page:
+                if not isinstance(row, dict):
+                    raise ValueError("Invalid fill history record")
+                identity = row.get("id")
+                if not isinstance(identity, str) or not identity.strip():
+                    raise ValueError("Invalid fill history record identity")
+                try:
+                    canonical = json.dumps(row, sort_keys=True, separators=(",", ":"), allow_nan=False)
+                except (TypeError, ValueError) as exc:
+                    raise ValueError("Invalid fill history record content") from exc
+                if identity in seen:
+                    if seen[identity] != canonical:
+                        raise ValueError("Conflicting fill history records")
+                    continue
+                seen[identity] = canonical
+                fills.append(row)
+                added += 1
+            if page and not added:
+                raise ValueError("Fill history page did not advance")
             if len(page) < 100:
                 return fills
             token = page[-1]["id"]
+            if token in cursors:
+                raise ValueError("Fill history cursor repeated")
+            cursors.add(token)
+        raise ValueError("Fill history page budget exhausted; history is incomplete")
 
     def find_order_by_client_order_id(self, client_order_id: str):
         try:

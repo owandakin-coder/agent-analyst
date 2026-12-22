@@ -63,6 +63,14 @@ order provenance. Existing forward windows and Paper safeguards remain unchanged
 
 Primary sources consulted 2026-12-22:
 
+The existing daily FILL-history logger now fetches at most 100 pages of 100 rows.
+Malformed or missing pages, conflicting duplicate records, nonadvancing opaque
+cursors and full-page budget exhaustion raise without returning partial history.
+Identical overlapping records are deduplicated. Fetch failures leave completion
+logs and daily/backfill markers unset so the existing caller can retry later.
+This is a page budget, not hard network cancellation; SDK read retries are unchanged.
+It does not implement the all-activity cashflow collector or verify strategy profit.
+
 - [Alpaca Account Activities](https://docs.alpaca.markets/us/docs/account-activities):
   trade timestamps, date-only nontrade examples, signed amounts and pagination.
 - [Alpaca activity-type clarification, November 6, 2026](https://docs.alpaca.markets/us/changelog/2026-11-06-activity-types-b66d603):
