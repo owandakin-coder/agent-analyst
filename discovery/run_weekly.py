@@ -33,16 +33,39 @@ def _table(frame: pd.DataFrame, last: int) -> list[str]:
 
 
 def render(when: str, daily, weekly, monthly, lessons, decay, card, proposal, reconciliation) -> str:
-    lines = [f"# דוח ביצועים ולמידה {when}", "", "חשבון Paper (כסף וירטואלי).", "",
+    lines = [f"# דוח ביצועים ולמידה {when}", "", "Paper (כסף וירטואלי) — סיכום יומנים היסטוריים, ללא אימות רווח אסטרטגיה.", "",
+             "היומנים אינם מופרדים כאן לפי חשבון, חיבור או גרסת אסטרטגיה; הם עשויים לכלול פעילות ידנית והעברות כספים. "
+             "שינויי ההון אינם תשואה מתואמת לתזרימים, ושלמות העמלות לא אומתה.", "",
+             "תוויות השבוע והחודש הן תאריכי סוף תקופה; תקופה שטרם הסתיימה מציגה רק את הנתונים הזמינים.", "",
              "## יומי", *_table(daily, 7), "", "## שבועי", *_table(weekly, 8), "", "## חודשי", *_table(monthly, 12), "",
-             "## האם האסטרטגיה עדיין מתנהגת כצפוי?", f"מצב: **{decay['status']}**",
+             "## אבחון שינויי הון מהיומנים", f"מצב אבחון: **{decay['status']}**",
+             "זהו אבחון הון היסטורי בלבד. גם OK אינו אימות תקינות האסטרטגיה, רווחיות או אישור לשחרור מודל.",
              *[f"- {reason}" for reason in decay.get("reasons", [])], "",
-             "## לקחים מעסקאות (לפי מחירי הביצוע של הברוקר)", "```json",
+             "## סיכום התאמות FIFO סגורות מהיומנים",
+             "net_pnl הוא שם שדה היסטורי: כאן הוא סכום הפרשי מחירי כניסה ויציאה של התאמות FIFO סגורות לפי הכמויות המותאמות, לפני עמלות. "
+             "הוא אינו רווח נקי מאומת, אינו כולל שיערוך החזקות פתוחות ואינו מייחס עסקאות לאסטרטגיה.", "```json",
              json.dumps(lessons, indent=1, default=str, ensure_ascii=False), "```", "",
              "## התאמת פקודות לביצועים", "```json", json.dumps(reconciliation, indent=1), "```", "",
              "## איכות התחזיות", "```json", json.dumps(card, indent=1), "```", "",
              "## הצעה לעדכון משקלים (דורשת אישור)", "```json", json.dumps(proposal, indent=1), "```"]
     return "\n".join(lines) + "\n"
+
+
+def operator_summary(today, week, decay, card, shadow) -> list[str]:
+    """Format the existing operator notice without fetching data or sending it."""
+    summary = [f"ATZMA weekly archive report {today} (Paper)",
+               "Unscoped logs may mix accounts, connections, configurations, manual activity and transfers.",
+               "Equity changes are not cashflow-adjusted; fees and strategy profit remain unverified.",
+               f"Archive equity diagnostic: {decay['status']} (not strategy validation or model release approval)"]
+    if not week.empty:
+        last = week.iloc[-1]
+        summary.append("Latest archived week bucket (may be partial): " + ", ".join(f"{name} {value:+.2%}" for name, value in last.items()))
+    summary.append(f"Predictions {card['predictions']}, resolved {card['resolved']}")
+    ahead = shadow["forward"]
+    summary.append(f"Shadow 8% stop since {stop_shadow.FORWARD_FROM}: {ahead['counted']} exits, "
+                   f"{ahead['difference_usd']:+,.0f} USD versus the live stop")
+    summary += decay.get("reasons", [])
+    return summary
 
 
 def main() -> int:
@@ -157,15 +180,7 @@ def main() -> int:
     (root / f"report_{today}.md").write_text(report, encoding="utf-8")
 
     week = reports[1]
-    summary = [f"ATZMA weekly report {today} (Paper)", f"Strategy status: {decay['status']}"]
-    if not week.empty:
-        last = week.iloc[-1]
-        summary.append("Last week: " + ", ".join(f"{name} {value:+.2%}" for name, value in last.items()))
-    summary.append(f"Predictions {card['predictions']}, resolved {card['resolved']}")
-    ahead = shadow["forward"]
-    summary.append(f"Shadow 8% stop since {stop_shadow.FORWARD_FROM}: {ahead['counted']} exits, "
-                   f"{ahead['difference_usd']:+,.0f} USD versus the live stop")
-    summary += decay.get("reasons", [])
+    summary = operator_summary(today, week, decay, card, shadow)
     print("delivered:", send_operator_alert("\n".join(summary), markdown=False))
     print("\n".join(summary))
     return 0
