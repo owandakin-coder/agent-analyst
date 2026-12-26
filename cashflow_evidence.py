@@ -116,6 +116,10 @@ def review_evidence(evidence, *, expected_scope, window_start, window_end, now=N
                 issues.add("conflicting_activity_identity")
             continue
         seen[row["id"]] = canonical
+        # The USD envelope cannot override an explicit contradictory denomination.
+        # Missing row currency remains an assertion inherited from the envelope.
+        if "currency" in row and row["currency"] != "USD":
+            issues.add("activity_currency_mismatch")
         # An envelope cannot override explicit contradictory row provenance.
         row_scope = row.get("scope", {})
         if (not isinstance(row_scope, dict)

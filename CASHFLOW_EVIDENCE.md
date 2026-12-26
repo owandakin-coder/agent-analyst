@@ -63,6 +63,12 @@ order provenance. Existing forward windows and Paper safeguards remain unchanged
 
 Primary sources consulted 2026-12-22:
 
+Explicit row currency must be exactly USD, including on FILL records. A foreign,
+null or malformed denomination blocks the contract and all aggregate amounts;
+the USD envelope cannot override contradictory row metadata. Rows without currency
+remain compatible with the asserted envelope. This validates import consistency,
+not provider currency provenance, conversion rates, cashflow coverage or profit.
+
 The existing daily FILL-history logger now fetches at most 100 pages of 100 rows.
 Malformed or missing pages, conflicting duplicate records, nonadvancing opaque
 cursors and full-page budget exhaustion raise without returning partial history.

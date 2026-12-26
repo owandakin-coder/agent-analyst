@@ -165,3 +165,40 @@ def test_cli_never_prints_input_on_error_or_diagnostic(tmp_path):
     path.write_text('{"secret": "private-bad-json"')
     result = subprocess.run([sys.executable, str(script), str(path)], capture_output=True, text=True)
     assert result.returncode == 2 and "private-bad-json" not in result.stdout + result.stderr
+
+@pytest.mark.parametrize('kind', ['DIV', 'FILL'])
+@pytest.mark.parametrize('currency', ['EUR', '', None, 1, False, [], {}, 'private-foreign-currency'])
+def test_explicit_row_currency_cannot_be_overridden_by_usd_envelope(kind, currency):
+    data = bundle()
+    bad = activity(kind, '5.00', currency=currency)
+    if kind == 'FILL': bad['transaction_time'] = '2026-12-02T16:00:00Z'
+    data['activities'] = [activity('CSD', '100.00', 'good'), bad, deepcopy(bad)]
+    result = review(data)
+    assert not result['contract_valid']
+    assert 'activity_currency_mismatch' in result['issues']
+    assert result['asserted_activity_amounts_usd'] is None
+    assert result['duplicate_activities'] == 1
+    assert 'private-foreign-currency' not in json.dumps(result)
+    for key in ('provenance_verified', 'coverage_verified', 'cashflow_adjusted', 'strategy_profit_verified'):
+        assert result[key] is False
+
+
+@pytest.mark.parametrize('kind', ['DIV', 'FILL'])
+@pytest.mark.parametrize('explicit', [False, True])
+def test_missing_or_explicit_usd_row_currency_remains_compatible(kind, explicit):
+    data = bundle()
+    row = activity(kind, '5.00')
+    if explicit: row['currency'] = 'USD'
+    if kind == 'FILL': row['transaction_time'] = '2026-12-02T16:00:00Z'
+    data['activities'] = [row]
+    assert review(data)['contract_valid']
+
+
+def test_conflicting_duplicate_currency_blocks_totals():
+    data = bundle()
+    first = activity('DIV', '5.00', currency='USD')
+    second = dict(first, currency='EUR')
+    data['activities'] = [first, second]
+    result = review(data)
+    assert 'conflicting_activity_identity' in result['issues']
+    assert result['asserted_activity_amounts_usd'] is None
