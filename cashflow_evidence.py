@@ -18,7 +18,10 @@ def _stamp(value):
     result = datetime.fromisoformat(value.replace("Z", "+00:00"))
     if result.tzinfo is None:
         raise ValueError("Expected an aware timestamp")
-    return result.astimezone(timezone.utc)
+    try:
+        return result.astimezone(timezone.utc)
+    except OverflowError as exc:
+        raise ValueError("Timestamp cannot be represented in UTC") from exc
 
 
 def _amount(value):

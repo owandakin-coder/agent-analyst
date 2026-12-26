@@ -202,3 +202,64 @@ def test_conflicting_duplicate_currency_blocks_totals():
     result = review(data)
     assert 'conflicting_activity_identity' in result['issues']
     assert result['asserted_activity_amounts_usd'] is None
+
+BOUNDARY_TIMESTAMPS = ['0001-01-01T00:00:00+01:00', '9999-12-31T23:59:59-01:00']
+
+
+@pytest.mark.parametrize('stamp', BOUNDARY_TIMESTAMPS)
+@pytest.mark.parametrize('field', ['window_start', 'window_end', 'captured_at'])
+def test_export_timestamp_utc_overflow_is_a_structured_issue(stamp, field):
+    data = bundle()
+    data[field] = stamp
+    result = review(data)
+    assert not result['contract_valid']
+    assert 'invalid_export_timestamps' in result['issues']
+    assert result['asserted_activity_amounts_usd'] is None
+
+
+@pytest.mark.parametrize('stamp', BOUNDARY_TIMESTAMPS)
+@pytest.mark.parametrize('kind', ['FILL', 'DIV'])
+def test_row_timestamp_utc_overflow_is_a_structured_issue(stamp, kind):
+    data = bundle()
+    row = activity(kind)
+    row['transaction_time' if kind == 'FILL' else 'date'] = stamp
+    data['activities'] = [row]
+    result = review(data)
+    assert 'invalid_activity_time' in result['issues']
+    assert result['asserted_activity_amounts_usd'] is None
+    assert result['provenance_verified'] is False
+    assert result['strategy_profit_verified'] is False
+
+
+@pytest.mark.parametrize('stamp', BOUNDARY_TIMESTAMPS)
+@pytest.mark.parametrize('field', ['window_start', 'window_end', 'now'])
+def test_caller_timestamp_utc_overflow_is_value_error(stamp, field):
+    args = dict(expected_scope=SCOPE, window_start=START, window_end=END, now=NOW)
+    args[field] = stamp
+    with pytest.raises(ValueError, match='represented in UTC'):
+        review_evidence(bundle(), **args)
+
+
+def test_valid_offset_timestamp_is_normalized_without_clamping():
+    data = bundle()
+    data['activities'] = [dict(id='fill', activity_type='FILL', transaction_time='2026-12-02T18:00:00+02:00')]
+    assert review(data)['contract_valid']
+
+
+@pytest.mark.parametrize('stamp', BOUNDARY_TIMESTAMPS)
+@pytest.mark.parametrize('caller', [True, False])
+def test_cli_boundary_timestamps_remain_private_structured_errors(tmp_path, stamp, caller):
+    payload = dict(expected_scope=SCOPE, window_start=START, window_end=END, evidence=bundle())
+    if caller:
+        payload['window_start'] = stamp
+    else:
+        payload['evidence']['activities'] = [dict(id='private-sensitive-record', activity_type='FILL', transaction_time=stamp)]
+    path = tmp_path / 'private.json'
+    path.write_text(json.dumps(payload))
+    script = Path(__file__).resolve().parents[1] / 'scripts/review_cashflow_evidence.py'
+    result = subprocess.run([sys.executable, str(script), str(path)], capture_output=True, text=True)
+    assert result.returncode == (2 if caller else 1)
+    report = json.loads(result.stdout)
+    assert report['status'] == ('invalid_input' if caller else 'invalid')
+    assert result.stderr == ''
+    assert stamp not in result.stdout and 'private-sensitive-record' not in result.stdout

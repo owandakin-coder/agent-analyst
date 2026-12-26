@@ -63,6 +63,11 @@ order provenance. Existing forward windows and Paper safeguards remain unchanged
 
 Primary sources consulted 2026-12-22:
 
+Timestamp validation rejects timezone conversions outside the representable UTC
+datetime range as invalid input. It never clamps or invents a date. Such malformed
+row/export timestamps keep the existing structured diagnostic; malformed caller
+windows produce the CLI's generic private-input error without a traceback.
+
 Explicit row currency must be exactly USD, including on FILL records. A foreign,
 null or malformed denomination blocks the contract and all aggregate amounts;
 the USD envelope cannot override contradictory row metadata. Rows without currency
