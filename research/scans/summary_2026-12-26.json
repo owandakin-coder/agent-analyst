@@ -1,0 +1,41 @@
+{
+ "date": "2026-12-26",
+ "filers": 7768,
+ "listed": 4176,
+ "with_prices": 3888,
+ "passed": 1749,
+ "growth_small_mid": 245,
+ "excluded_reasons": {
+  "illiquid": 1438,
+  "small_or_unknown_market_cap": 1229,
+  "price_below_5": 829,
+  "distress_score": 653,
+  "dilution_over_20pct": 518,
+  "cash_runway_under_1y": 455,
+  "delisting_notice": 260,
+  "late_filing": 172,
+  "negative_equity_and_losses": 158,
+  "price_pinned_possible_takeover": 135,
+  "repeated_30pct_days": 94,
+  "restatement": 42,
+  "price_doubled_in_a_month": 17,
+  "bankruptcy_filing": 5
+ },
+ "themes_passed": {
+  "energy": 98,
+  "biotech": 93,
+  "semiconductors": 56,
+  "ai": 19,
+  "robotics": 9,
+  "cyber": 9,
+  "data_centers": 8,
+  "space": 7,
+  "quantum": 2
+ },
+ "by_size_passed": {
+  "small_0.3_2bn": 425,
+  "mid_2_10bn": 679,
+  "large_10bn_up": 645
+ },
+ "median_volatility_passed": 0.37318368468897
+}

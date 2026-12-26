@@ -1,0 +1,27 @@
+{
+  "items": [
+    {
+      "experiment_plan": null,
+      "id": "90dfc239c7a20b18e3ddd6512089c15c4cb3795f27372a0a5a4f53925fd0027d",
+      "observed_at": "2026-12-26T12:17:48.402209+00:00",
+      "publication_time": null,
+      "review_question": "Does this change justify reviewing forecast calibration diagnostics?",
+      "sha256": "17d0338dcada4ec8d96189166f3b43cf9cf1c05e234773a4a41cf17a3e6a7ab4",
+      "source": "probability_calibration",
+      "status": "pending_review",
+      "url": "https://scikit-learn.org/stable/modules/calibration.html"
+    },
+    {
+      "experiment_plan": null,
+      "id": "7a9094eebb8b4caebb326b606cad6593b8aff1bb6fa0a4856018e9079c7d75a5",
+      "observed_at": "2026-12-26T12:17:48.528074+00:00",
+      "publication_time": null,
+      "review_question": "Is there a relevant falsifiable method worth a separately reviewed research plan?",
+      "sha256": "edc860fbdd463f16fd2eda9bc2ead846b4a34f85550bfc0926d89f46ec8c0ea2",
+      "source": "statistical_finance_research",
+      "status": "pending_review",
+      "url": "https://rss.arxiv.org/rss/q-fin.ST"
+    }
+  ],
+  "schema": 1
+}

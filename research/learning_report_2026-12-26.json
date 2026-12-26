@@ -1,0 +1,102 @@
+{
+  "recorded": 100,
+  "resolved_rows": 0,
+  "models": {},
+  "drift": "insufficient_evidence",
+  "censored_outcomes": 0,
+  "qualified": false,
+  "execution_authority": false,
+  "training_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "source_watch": {
+    "changed_sources": [
+      "statistical_finance_research"
+    ],
+    "failures": [
+      {
+        "source": "sec_data_api",
+        "error_type": "HTTPError"
+      }
+    ],
+    "triage": {
+      "items": 2,
+      "status_counts": {
+        "investigate": 0,
+        "pending_review": 2,
+        "rejected": 0,
+        "superseded": 0,
+        "withdrawn": 0
+      },
+      "pending": [
+        {
+          "id": "90dfc239c7a20b18e3ddd6512089c15c4cb3795f27372a0a5a4f53925fd0027d",
+          "source": "probability_calibration",
+          "url": "https://scikit-learn.org/stable/modules/calibration.html",
+          "sha256": "17d0338dcada4ec8d96189166f3b43cf9cf1c05e234773a4a41cf17a3e6a7ab4",
+          "observed_at": "2026-12-26T12:17:48.402209+00:00",
+          "review_question": "Does this change justify reviewing forecast calibration diagnostics?"
+        },
+        {
+          "id": "7a9094eebb8b4caebb326b606cad6593b8aff1bb6fa0a4856018e9079c7d75a5",
+          "source": "statistical_finance_research",
+          "url": "https://rss.arxiv.org/rss/q-fin.ST",
+          "sha256": "edc860fbdd463f16fd2eda9bc2ead846b4a34f85550bfc0926d89f46ec8c0ea2",
+          "observed_at": "2026-12-26T12:17:48.528074+00:00",
+          "review_question": "Is there a relevant falsifiable method worth a separately reviewed research plan?"
+        }
+      ],
+      "experiment_or_execution_authority": false,
+      "hash_changes_are_not_semantic_discoveries": true,
+      "added": 2,
+      "withdrawn": 0
+    },
+    "source_content_is_untrusted": true,
+    "automatic_code_or_strategy_changes": false
+  },
+  "market_context": {
+    "version": "market_context_v1",
+    "asof": "2026-12-26T12:17:44.089958+00:00",
+    "qualified": false,
+    "execution_authority": false,
+    "scope": "observed_shortlist_not_full_market_or_actual_portfolio",
+    "limitations": [
+      "Adjusted daily prices/volumes may be revised; no intraday spread or impact estimate.",
+      "Correlations, beta and tail metrics are backward-looking estimates.",
+      "Equal-weight basket diagnostics do not describe account holdings."
+    ],
+    "last_bar": "2026-12-24",
+    "status": "observed",
+    "benchmark_present": true,
+    "coverage": {
+      "requested": 136,
+      "valid": 136
+    },
+    "shortlist_breadth_above_ma200": 0.7352941176470589,
+    "basket": {
+      "status": "observed",
+      "symbols": 136,
+      "annualized_volatility": 0.10977095168427964,
+      "correlation_variance_multiplier": 35.903624553000306,
+      "mean_pair_correlation": 0.2785233736951097,
+      "historical_daily_tail_loss_95": 0.012855669646614493,
+      "tail_observations": 7,
+      "daily_rows": 126
+    }
+  },
+  "forecast_diagnostics": {
+    "version": "forecast_diagnostics_v1",
+    "asof": "2026-12-26T12:17:48.555935+00:00",
+    "resolved": 0,
+    "censored": 0,
+    "qualified": false,
+    "execution_authority": false,
+    "policy_cells": {},
+    "scope": "posthoc_sensitivity_of_frozen_predictions",
+    "limitations": [
+      "No strategy selection, compounding, sizing or portfolio/Paper return is inferred.",
+      "Overlapping 21-session labels and correlated symbols are not independent evidence.",
+      "Costs are round-trip scenario assumptions, not broker-measured spread/fees.",
+      "Threshold comparisons are exploratory; selecting a winner needs new untouched forward data."
+    ],
+    "tested_policy_cells": 0
+  }
+}
